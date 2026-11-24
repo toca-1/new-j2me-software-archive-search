@@ -3,7 +3,8 @@
 // Locales translate prose only. The original DOM supplies command/code/link nodes;
 // numbered placeholders are reordered around them, never interpreted as HTML.
 window.J2ME_DownloaderGuide = (() => {
-  const REVISION = '20261118-guide-v2';
+  // Bump this with the downloader guide's HTML script URL on locale changes.
+  const REVISION = '20261124-index-cache-v1';
   const script = document.currentScript;
   const localeRoot = script?.src
     ? script.src.replace(/downloader-guide\.js(?:\?.*)?$/, 'guide-locales/')
@@ -17,7 +18,7 @@ window.J2ME_DownloaderGuide = (() => {
       // The language code comes from the validated catalog, not an arbitrary URL.
       if (!/^[A-Za-z]{2,3}(?:-[A-Za-z]{2})?$/.test(language))
         throw new Error('Invalid language code');
-      const response = await fetch(`${localeRoot}${language}.json?v=${REVISION}`, {cache: 'no-cache'});
+      const response = await fetch(`${localeRoot}${language}.json?v=${REVISION}`, {cache: 'default'});
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const messages = await response.json();
       const elements = [...guide.querySelectorAll('[data-guide-key]')];

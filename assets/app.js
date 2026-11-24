@@ -2,6 +2,25 @@
 // New J2ME Software Archive Search v4: no external JS dependencies.
 const $ = id => document.getElementById(id);
 const ROOT = './data/';
+// Injected by the Pages deployment workflow. Local previews additionally use
+// the manifest fingerprint, so rebuilding the index also changes cache keys.
+const DEPLOYMENT_REVISION = 'J2ME_DEPLOYMENT_SHA_PLACEHOLDER';
+let indexCacheRevision = null;
+
+async function manifestRevision(text) {
+  // A content fingerprint prevents mixing shards if the index changes without
+  // a new frontend release. Pages and localhost support SHA-256 via WebCrypto.
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const bytes = new TextEncoder().encode(text);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  // Support plain-HTTP LAN previews too (where WebCrypto may be unavailable).
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++)
+    hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
 const I18N = window.J2ME_I18N;
 const t = (key, vars) => I18N.t(key, vars);
 const IA = 'https://archive.org/download/96x65pixels_j2me/';
@@ -123,14 +142,16 @@ function fetchRetryDelay(response, attempt) {
   return Math.min(FETCH_RETRY_MAX_MS, Math.max(suggestedMs, backoffMs));
 }
 async function fetchIndexWithRetry(path) {
-  const url = ROOT + path;
+  // Always revalidate the manifest. Other index assets use a revisioned URL;
+  // the browser can reuse them until the host's ordinary cache expiry. An
+  // initial shard request without a revision retains the safe revalidation.
+  const versioned = path !== 'manifest.json' && indexCacheRevision !== null;
+  const url = ROOT + path + (versioned ? `?v=${indexCacheRevision}` : '');
+  const cache = versioned ? 'default' : 'no-cache';
   for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
     let response;
     try {
-      // Always revalidate generated index assets after a deployment. Otherwise
-      // a cached v1 manifest can overwrite the v2 count, and mixed-version
-      // name/record shards can point to incorrect record IDs.
-      response = await fetch(url, {cache: 'no-cache'});
+      response = await fetch(url, {cache});
     } catch (error) {
       // Retry temporary network failures, but not intentional cancellations.
       if (attempt === FETCH_MAX_ATTEMPTS || error?.name === 'AbortError') throw error;
@@ -1627,13 +1648,19 @@ async function init() {
 
   $('language-select').addEventListener('change', () => updatePaginationButtons());
   try {
-    const loadedManifest = await readJson('manifest.json');
+    // Compute a cache namespace from the actual manifest response, not from
+    // a cached guess at its version. A new deployment also changes the SHA.
+    const response = await fetchIndexWithRetry('manifest.json');
+    const manifestText = await response.text();
+    const loadedManifest = JSON.parse(manifestText);
     if (loadedManifest.schema_version !== 4) throw new Error(t('schemaMismatch'));
     const loadedNameIndex = nameIndexConfig(loadedManifest);
+    const loadedRevision = `${DEPLOYMENT_REVISION}-${await manifestRevision(manifestText)}`;
     // Publish both settings together so a malformed index cannot leave the
     // search handler with a loaded manifest but no name-index configuration.
     manifest = loadedManifest;
     NAME_INDEX = loadedNameIndex;
+    indexCacheRevision = loadedRevision;
     $('unique-count').textContent = fmt(manifest.unique_files);
     if ($('entries-count')) $('entries-count').textContent = fmt(manifest.total_rows);
     if ($('shared-count')) $('shared-count').textContent = fmt(manifest.shared_files);

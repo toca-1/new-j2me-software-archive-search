@@ -24,6 +24,16 @@ Moreover, the following information and features are available once a search has
 - Export the full current search result set, including refinements and sorting (up to 10,000 unique files per export, not just the visible page)
 - Expandable manifest details and historical original-source locations
 - Expandable "Other files" browser for distinct JAR contents in the same archive folder with filtering
+## Browser caching
+
+The search index manifest (`data/manifest.json`) is revalidated when the page
+loads. Search shards and supplemental data use ordinary HTTP caching with a
+versioned `?v=` URL derived from the manifest and the deployed commit. The
+GitHub Pages workflow inserts the current commit SHA into the deployed
+`assets/app.js`, so new deployments receive new cache keys without changing
+the checked-in index files. Translations are also versioned; update their
+revision strings and the matching HTML script URLs whenever locales change.
+
 ## Obtain the verified file indexes
 
 The current [release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/index-v2) contains `jarchive-combined-verified-v2.csv.gz`, its `.sha256` checksum, and an acceptance report for the expanded three-collection index. It provides verified, downloadable snapshots of the archive catalogues which are intended for reference, independent verification, and use by third-party tools without requiring a full archive rebuild. The release contains file paths, sizes, and checksums (but not the complete metadata and auxiliary indexes required to reproduce the website; how this is done is described in the very next section).

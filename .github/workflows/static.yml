@@ -72,6 +72,12 @@ jobs:
           test -d "$RUNNER_TEMP/pages/data"
           test ! -e "$RUNNER_TEMP/pages/tools"
           test ! -e "$RUNNER_TEMP/pages/docs"
+          # Every deployment gets fresh cache keys, even if the core manifest
+          # stays byte-identical while supplemental data files are updated.
+          sed -i "s/J2ME_DEPLOYMENT_SHA_PLACEHOLDER/${GITHUB_SHA}/" \
+            "$RUNNER_TEMP/pages/assets/app.js"
+          ! grep -q J2ME_DEPLOYMENT_SHA_PLACEHOLDER \
+            "$RUNNER_TEMP/pages/assets/app.js"
           du -sh "$RUNNER_TEMP/pages"
 
       - name: Upload artifact

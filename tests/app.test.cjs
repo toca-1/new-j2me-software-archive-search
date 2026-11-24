@@ -833,31 +833,63 @@ test('missing optional summary shard falls back to full record metadata', async 
     'Operators must also work with the full-record fallback');
 });
 
-test('startup and index lookups revalidate cached v1 assets after a v2 release', async () => {
+test('fresh manifest creates a new cache namespace for all index shards', async () => {
   const {run, context} = loadApp();
   const {nodes, section} = startupTestDom(context);
   run('installResultTools = () => {};');
   const stale = {...TEST_MANIFEST, unique_files: 620287};
   const latest = {...TEST_MANIFEST, unique_files: 621715};
   const requests = [];
-  // Simulate a browser with the old manifest cached: a normal fetch returns
-  // the stale copy; cache revalidation returns the currently deployed file.
+  // An existing browser cache has a v1 manifest. Revalidation must retrieve v2;
+  // only the v2 shard URLs may use the default HTTP cache behavior.
   context.fetch = async (url, options = {}) => {
     requests.push({url, cache: options.cache});
-    return {ok: true, json: async () => options.cache === 'no-cache' ? latest : stale};
+    return {
+      ok: true,
+      text: async () => JSON.stringify(options.cache === 'no-cache' ? latest : stale)
+    };
   };
   await run('init()');
   assert.equal(section.hidden, true);
   assert.equal(nodes.get('unique-count').textContent, '621,715');
-  assert.equal(requests[0].url, './data/manifest.json');
-  assert.equal(requests[0].cache, 'no-cache');
+  assert.deepEqual(requests[0], {url: './data/manifest.json', cache: 'no-cache'});
+  const revision = run('indexCacheRevision');
+  assert.match(revision, /^J2ME_DEPLOYMENT_SHA_PLACEHOLDER-[0-9a-f]{8,64}$/);
 
-  await run("fetchIndexWithRetry('names-v2/000.json.gz')");
+  for (const shard of ['names-v2/000.json.gz', 'records/0000.json.gz',
+    'mini/00.json.gz', 'folders/manifest.json', 'upstream/sources.json']) {
+    await run(`fetchIndexWithRetry(${JSON.stringify(shard)})`);
+    assert.deepEqual(requests.at(-1), {
+      url: `./data/${shard}?v=${revision}`, cache: 'default'
+    });
+  }
+
+  await run("fetchIndexWithRetry('manifest.json')");
+  assert.deepEqual(requests.at(-1), {url: './data/manifest.json', cache: 'no-cache'});
+  assert.notEqual(await run(`manifestRevision(${JSON.stringify(JSON.stringify(stale))})`),
+    await run(`manifestRevision(${JSON.stringify(JSON.stringify(latest))})`));
+});
+
+test('secure origins use SHA-256 of exact manifest content for cache revision', async () => {
+  const crypto = require('node:crypto');
+  const {run, context} = loadApp();
+  context.crypto = crypto.webcrypto;
+  context.TextEncoder = TextEncoder;
+  context.Uint8Array = Uint8Array;
+  const text = '{"schema_version":4,"unique_files":621715}\n';
+  const expected = crypto.createHash('sha256').update(text).digest('hex');
+  assert.equal(await run(`manifestRevision(${JSON.stringify(text)})`), expected);
+});
+
+test('pre-manifest shard requests still revalidate instead of using unversioned cache', async () => {
+  const {run, context} = loadApp();
+  const requests = [];
+  context.fetch = async (url, options) => {
+    requests.push({url, cache: options.cache});
+    return {ok: true};
+  };
   await run("fetchIndexWithRetry('records/0000.json.gz')");
-  await run("fetchIndexWithRetry('mini/00.json.gz')");
-  assert.deepEqual(requests.map(item => item.cache),
-    ['no-cache', 'no-cache', 'no-cache', 'no-cache'],
-    'All v2 index assets must revalidate rather than mixing cached v1 shards');
+  assert.deepEqual(requests, [{url: './data/records/0000.json.gz', cache: 'no-cache'}]);
 });
 
 test('temporary HTTP 503 is retried; permanent HTTP 404 is not', async () => {
@@ -1175,7 +1207,7 @@ test('updated locale files bypass stale browser caches and resolve migrated labe
     assert.equal(t('showAllRemaining', {count: 3}), translations.showAllRemaining.replace('{count}', '3'), language);
     assert.equal(context.document.documentElement.lang, language);
     for (const request of fetched) {
-      assert.equal(request.options.cache, 'no-cache', 'Locale files must be revalidated');
+      assert.equal(request.options.cache, 'default', 'Revisioned locale URLs should use the browser cache');
       assert.equal(new URL(request.url, 'https://example.org/').searchParams.get('v'),
         scriptRevision, 'Locale files must use the same revision as the loader script');
     }
@@ -1435,7 +1467,7 @@ test('existing SHA-256 permalinks open the new Hash mode', async () => {
   context.document.querySelector = selector => selector === '.results-section' ? section
     : selector === '[data-mode="hash"]' ? buttons[1] : null;
   const manifestData = TEST_MANIFEST;
-  context.fetch = async () => ({ok: true, json: async () => manifestData});
+  context.fetch = async () => ({ok: true, text: async () => JSON.stringify(manifestData)});
   run(`runSearch = async () => { window.permalink = {mode: searchMode, query: $('query').value}; };`);
   await run('init()');
   assert.deepEqual(Object.fromEntries(Object.entries(context.window.permalink)),
@@ -1475,7 +1507,7 @@ test('successful startup leaves the Results section hidden', async () => {
   const {nodes, section} = startupTestDom(context);
   run('installResultTools = () => {};');
   const manifest = TEST_MANIFEST;
-  context.fetch = async () => ({ok: true, json: async () => manifest});
+  context.fetch = async () => ({ok: true, text: async () => JSON.stringify(manifest)});
   await run('init()');
   assert.equal(section.hidden, true);
   assert.equal(nodes.get('results').children.length, 0);

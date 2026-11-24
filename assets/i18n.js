@@ -7,9 +7,9 @@ window.J2ME_I18N = (() => {
   let language = 'en';
   let english = {};
   let chosen = {};
-  // A locale file can be updated while an older response is still in a browser
-  // cache. Keep the request versioned and revalidate before displaying UI text.
-  const LOCALE_REVISION = '20261118-mini-links';
+  // Locale URLs are versioned, so normal browser caching is safe. Update this
+  // revision and the matching HTML script URLs when translations change.
+  const LOCALE_REVISION = '20261124-index-cache-v1';
   // Resolve locale assets relative to this JS file, not the HTML document,
   // because the standalone help pages live inside html/.
   const localePath = document.currentScript?.src
@@ -17,7 +17,7 @@ window.J2ME_I18N = (() => {
     : 'assets/locales/';
 
   async function load(code) {
-    const response = await fetch(`${localePath}${code}.json?v=${LOCALE_REVISION}`, {cache: 'no-cache'});
+    const response = await fetch(`${localePath}${code}.json?v=${LOCALE_REVISION}`, {cache: 'default'});
     if (!response.ok) throw new Error(`Translation ${code}: HTTP ${response.status}`);
     return response.json();
   }
