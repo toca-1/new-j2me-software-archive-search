@@ -458,7 +458,7 @@ test('Search Help documents the supported @ operators including inclusive numeri
     assert.ok(markup.includes(operator), `Missing ${operator}`);
   assert.match(markup, /test -game\ntest game\n"test game"\n"test game" -demo\ntestgame -test/);
   assert.match(markup, /GAME @vendor="TEST Studios"/);
-  assert.match(markup, /GAME @version=\?<\/code> <span data-i18n="searchHelpMissingMetadata">\(missing metadata\)/);
+  assert.match(markup, /GAME @resolution=\?<\/code> <span data-i18n="searchHelpMissingMetadata">\(missing metadata\)/);
   assert.ok(!markup.includes('forgotten sands'));
   assert.ok(!markup.includes('searchHelpOperatorsNote'));
   assert.ok(!markup.includes('data-i18n="searchHelpRequiresPositive"'));
