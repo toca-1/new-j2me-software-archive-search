@@ -9,9 +9,7 @@ This independent index covers [TwoSpacesSG's "New J2ME Software Archive"](https:
 There are two main search modes:
 1. **Text search**
 
-Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operations like `@version=x.x` (see [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) for detailed instructions)
-
-Optional `@resolution`, `@width` and `@height` search operators filter by the preferred inferred display size, including resolution-only browsing. See [Resolution analysis](RESOLUTION_ANALYSIS.md) for reproduction and limitations.
+Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operations like `@resolution=AxB` or `@version=x.y` (see [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) for detailed instructions)
 
 2. **Hash search**
 
@@ -28,13 +26,7 @@ Moreover, the following information and features are available once a search has
 - Expandable "Other files" browser for distinct JAR contents in the same archive folder with filtering
 ## Browser caching
 
-The search index manifest (`data/manifest.json`) is revalidated when the page
-loads. Search shards and supplemental data use ordinary HTTP caching with a
-versioned `?v=` URL derived from the manifest and the deployed commit. The
-GitHub Pages workflow inserts the current commit SHA into the deployed
-`assets/app.js`, so new deployments receive new cache keys without changing
-the checked-in index files. Translations are also versioned; update their
-revision strings and the matching HTML script URLs whenever locales change.
+The search index manifest (`data/manifest.json`) is revalidated when the page loads. Search shards and supplemental data use ordinary HTTP caching with a versioned `?v=` URL derived from the manifest and the deployed commit. The GitHub Pages workflow inserts the current commit SHA into the deployed `assets/app.js`, so new deployments receive new cache keys without changing the checked-in index files. Translations are also versioned; update their revision strings and the matching HTML script URLs whenever locales change.
 
 ## Obtain the verified file indexes
 
