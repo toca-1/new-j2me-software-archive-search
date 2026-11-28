@@ -37,22 +37,16 @@ test game
 testgame -test</code></pre>
       <p data-i18n="searchHelpOperatorsIntro">You can filter metadata with @ operators after a normal search term (at least 2 characters in the initial search):</p>
       <ul class="syntax-list">
+        <li><code>GAME @resolution=240x320</code></li>
         <li><code>GAME @version=1.0.0</code></li>
         <li><code>GAME @midp=2.0 @cldc=1.1</code></li>
+        <li><code>@width=240 @height=320</code></li>
         <li><code>GAME @vendor="TEST Studios"</code></li>
         <li><code>GAME @size&gt;=100KB @size&lt;=1MiB</code></li>
-        <li><code>GAME @version=?</code> <span data-i18n="searchHelpMissingMetadata">(missing metadata)</span></li>
-        <li><code>GAME "@version=1.0.0"</code></li>
-      </ul>
-      <h2 data-i18n="resolutionLabel">Resolution</h2>
-      <p data-i18n="resolutionHelp">Use resolution operators with or without a search word. Only the preferred inferred size is matched; alternatives and drawing areas are excluded. A match does not guarantee compatibility. @resolution=? finds files without a preferred size, including unanalysed files.</p>
-      <ul class="syntax-list">
-        <li><code>GAME @resolution=240x320</code></li>
-        <li><code>@resolution=240×320</code></li>
-        <li><code>@width=240 @height=320</code></li>
+        <li><code>GAME @resolution=?</code> <span data-i18n="searchHelpMissingMetadata">(missing metadata)</span></li>
         <li><code>GAME @width&gt;176 @height&lt;320</code></li>
-        <li><code>@width&gt;=240 @height&lt;=320</code></li>
-        <li><code>@resolution=?</code></li>
+        <li><code>@width&gt;=240 @height&lt;=320</code></li
+      </ul>
       </ul>
       <h2 data-i18n="hashMode">Hash</h2>
       <p data-i18n="searchHelpHashDescription">Enter a complete 8-, 40- or 64-character hexadecimal hash (CRC32, SHA-1 or SHA-256). SHA hashes identify specific file contents; CRC32 may match more than one file.</p>
