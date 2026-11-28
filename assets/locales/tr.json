@@ -136,5 +136,17 @@
   "pageLoadError": "Bu sayfa yüklenemedi. Tekrar deneyin.",
   "searchOperatorInvalid": "Geçersiz @ işleci. Sözdizimi için {help} bölümüne bakın (veya düz metin olarak aramak için tırnak kullanın).",
   "searchHelpOperatorsIntro": "Normal bir arama teriminden sonra @ işleçleriyle meta verileri filtreleyebilirsiniz (ilk aramada en az 2 karakter):",
-  "searchHelpMissingMetadata": "(eksik meta veri)"
+  "searchHelpMissingMetadata": "(eksik meta veri)",
+  "resolutionLabel": "Çözünürlük",
+  "resolutionAmbiguous": "Belirsiz",
+  "resolutionCandidates": "Diğer olası çözünürlükler",
+  "resolutionDrawing": "Çizim alanı",
+  "resolutionUnknown": "Bilinmiyor",
+  "resolutionNotAnalysed": "Analiz edilmedi",
+  "resolutionUnavailable": "Meta veriler kullanılamıyor",
+  "resolutionDeviceManaged": "Arayüz muhtemelen cihaz tarafından yönetiliyor",
+  "resolutionRuntimeCalls": "Çalışma zamanı ekran boyutu çağrıları algılandı",
+  "resolutionRuntimeRefs": "Çalışma zamanı ekran boyutu referansları algılandı",
+  "resolutionHelp": "Çözünürlük operatörlerini arama sözcüğüyle veya tek başına kullanın. Yalnızca tercih edilen tahmini boyut eşleşir; alternatifler ve çizim alanları dahil değildir. Eşleşme uyumluluğu garanti etmez. @resolution=? tercih edilen boyutu olmayan, analiz edilmemiş olanlar dahil, dosyaları bulur.",
+  "resolutionTooltip": "Ekran boyutları statik analizle tahmin edilir, doğrulanmış değildir. Yöntemi inceleyin."
 }

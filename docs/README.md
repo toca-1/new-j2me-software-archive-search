@@ -11,6 +11,8 @@ There are two main search modes:
 
 Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operations like `@version=x.x` (see [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) for detailed instructions)
 
+Optional `@resolution`, `@width` and `@height` search operators filter by the preferred inferred display size, including resolution-only browsing. See [Resolution analysis](RESOLUTION_ANALYSIS.md) for reproduction and limitations.
+
 2. **Hash search**
 
 A single Hash search mode which automatically detects complete CRC32, SHA-1, or SHA-256 checksums

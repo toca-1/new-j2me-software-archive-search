@@ -141,5 +141,17 @@
   "pageLoadError": "Nie udało się wczytać tej strony. Spróbuj ponownie.",
   "searchOperatorInvalid": "Nieprawidłowy operator @. Sprawdź składnię w sekcji {help} (lub użyj cudzysłowów, aby wyszukać go dosłownie).",
   "searchHelpOperatorsIntro": "Możesz filtrować metadane operatorami @ po zwykłym haśle wyszukiwania (co najmniej 2 znaki w pierwszym wyszukiwaniu):",
-  "searchHelpMissingMetadata": "(brak metadanych)"
+  "searchHelpMissingMetadata": "(brak metadanych)",
+  "resolutionLabel": "Rozdzielczość",
+  "resolutionAmbiguous": "Niejednoznaczna",
+  "resolutionCandidates": "Inne możliwe rozdzielczości",
+  "resolutionDrawing": "Obszar rysowania",
+  "resolutionUnknown": "Nieznana",
+  "resolutionNotAnalysed": "Nie przeanalizowano",
+  "resolutionUnavailable": "Metadane niedostępne",
+  "resolutionDeviceManaged": "Interfejs prawdopodobnie zarządzany przez urządzenie",
+  "resolutionRuntimeCalls": "Wykryto wywołania rozmiaru ekranu w czasie działania",
+  "resolutionRuntimeRefs": "Wykryto odwołania do rozmiaru ekranu w czasie działania",
+  "resolutionHelp": "Operatorów rozdzielczości można używać z hasłem lub bez niego. Uwzględniany jest tylko preferowany szacowany rozmiar, nie alternatywy ani obszary rysowania. Dopasowanie nie gwarantuje zgodności. @resolution=? wyszukuje pliki bez preferowanego rozmiaru, także nieprzeanalizowane.",
+  "resolutionTooltip": "Rozmiary ekranu oszacowano analizą statyczną, nie zweryfikowano. Zobacz metodologię."
 }

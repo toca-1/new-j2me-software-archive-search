@@ -46,6 +46,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_*.py'
           python3 tests/check_index.py
           python3 tools/check_folder_index.py --repo . --require-folders
+          python3 tools/build_resolution_index.py --repo . --check
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

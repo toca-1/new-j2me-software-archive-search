@@ -139,5 +139,17 @@
   "pageLoadError": "Deze pagina kon niet worden geladen. Probeer het opnieuw.",
   "searchOperatorInvalid": "Ongeldige @-operator. Bekijk {help} voor de syntaxis (of zet de operator tussen aanhalingstekens om letterlijk te zoeken).",
   "searchHelpOperatorsIntro": "Je kunt metadata filteren met @-operatoren na een gewone zoekterm (minimaal 2 tekens bij de eerste zoekopdracht):",
-  "searchHelpMissingMetadata": "(ontbrekende metadata)"
+  "searchHelpMissingMetadata": "(ontbrekende metadata)",
+  "resolutionLabel": "Resolutie",
+  "resolutionAmbiguous": "Dubbelzinnig",
+  "resolutionCandidates": "Andere mogelijke resoluties",
+  "resolutionDrawing": "Tekengebied",
+  "resolutionUnknown": "Onbekend",
+  "resolutionNotAnalysed": "Niet geanalyseerd",
+  "resolutionUnavailable": "Metadata niet beschikbaar",
+  "resolutionDeviceManaged": "Waarschijnlijk door apparaat beheerde interface",
+  "resolutionRuntimeCalls": "Aanroepen voor schermgrootte tijdens uitvoering gedetecteerd",
+  "resolutionRuntimeRefs": "Verwijzingen naar schermgrootte tijdens uitvoering gedetecteerd",
+  "resolutionHelp": "Gebruik resolutieoperatoren met of zonder zoekwoord. Alleen de geschatte voorkeursgrootte telt, niet alternatieven of tekengebieden. Een overeenkomst garandeert geen compatibiliteit. @resolution=? vindt bestanden zonder voorkeursgrootte, ook niet-geanalyseerde bestanden.",
+  "resolutionTooltip": "Schermgroottes zijn geschat via statische analyse, niet geverifieerd. Bekijk de methode."
 }

@@ -136,5 +136,17 @@
   "pageLoadError": "Halaman ini tidak dapat dimuatkan. Cuba lagi.",
   "searchOperatorInvalid": "Pengendali @ tidak sah. Lihat {help} untuk sintaks (atau gunakan tanda petikan untuk mencari secara literal).",
   "searchHelpOperatorsIntro": "Anda boleh menapis metadata dengan pengendali @ selepas istilah carian biasa (sekurang-kurangnya 2 aksara dalam carian awal):",
-  "searchHelpMissingMetadata": "(metadata tiada)"
+  "searchHelpMissingMetadata": "(metadata tiada)",
+  "resolutionLabel": "Resolusi",
+  "resolutionAmbiguous": "Tidak pasti",
+  "resolutionCandidates": "Resolusi lain yang mungkin",
+  "resolutionDrawing": "Kawasan lukisan",
+  "resolutionUnknown": "Tidak diketahui",
+  "resolutionNotAnalysed": "Belum dianalisis",
+  "resolutionUnavailable": "Metadata tidak tersedia",
+  "resolutionDeviceManaged": "Antara muka mungkin diurus peranti",
+  "resolutionRuntimeCalls": "Panggilan saiz skrin semasa jalan dikesan",
+  "resolutionRuntimeRefs": "Rujukan saiz skrin semasa jalan dikesan",
+  "resolutionHelp": "Gunakan operator resolusi dengan atau tanpa kata carian. Hanya saiz anggaran utama dipadankan, bukan alternatif atau kawasan lukisan. Padanan tidak menjamin keserasian. @resolution=? mencari fail tanpa saiz utama, termasuk fail yang belum dianalisis.",
+  "resolutionTooltip": "Saiz skrin dianggarkan melalui analisis statik, bukan disahkan. Lihat metodologi."
 }

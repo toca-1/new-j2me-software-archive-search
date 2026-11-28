@@ -139,5 +139,17 @@
   "pageLoadError": "No se pudo cargar esa página. Inténtalo de nuevo.",
   "searchOperatorInvalid": "Operador @ no válido. Consulta {help} para conocer la sintaxis (o ponlo entre comillas para buscarlo literalmente).",
   "searchHelpOperatorsIntro": "Puedes filtrar los metadatos con operadores @ después de un término de búsqueda normal (al menos 2 caracteres en la búsqueda inicial):",
-  "searchHelpMissingMetadata": "(metadatos ausentes)"
+  "searchHelpMissingMetadata": "(metadatos ausentes)",
+  "resolutionLabel": "Resolución",
+  "resolutionAmbiguous": "Ambigua",
+  "resolutionCandidates": "Otras resoluciones posibles",
+  "resolutionDrawing": "Área de dibujo",
+  "resolutionUnknown": "Desconocida",
+  "resolutionNotAnalysed": "No analizado",
+  "resolutionUnavailable": "Metadatos no disponibles",
+  "resolutionDeviceManaged": "Interfaz probablemente gestionada por el dispositivo",
+  "resolutionRuntimeCalls": "Detectadas llamadas de tamaño de pantalla en ejecución",
+  "resolutionRuntimeRefs": "Detectadas referencias al tamaño de pantalla en ejecución",
+  "resolutionHelp": "Usa los operadores de resolución con o sin término de búsqueda. Solo se incluye el tamaño inferido preferido, no las alternativas ni las áreas de dibujo. Una coincidencia no garantiza compatibilidad. @resolution=? encuentra archivos sin tamaño preferido, incluidos los no analizados.",
+  "resolutionTooltip": "Los tamaños de pantalla se infieren por análisis estático, no se verifican. Consulta la metodología."
 }

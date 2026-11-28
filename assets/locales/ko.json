@@ -136,5 +136,17 @@
   "pageLoadError": "페이지를 불러오지 못했습니다. 다시 시도하세요.",
   "searchOperatorInvalid": "잘못된 @ 연산자입니다. {help}에서 구문을 확인하거나 따옴표로 감싸 문자 그대로 검색하세요.",
   "searchHelpOperatorsIntro": "일반 검색어 뒤에 @ 연산자를 사용해 메타데이터를 필터링할 수 있습니다(첫 검색은 최소 2자):",
-  "searchHelpMissingMetadata": "(메타데이터 없음)"
+  "searchHelpMissingMetadata": "(메타데이터 없음)",
+  "resolutionLabel": "해상도",
+  "resolutionAmbiguous": "후보가 여러 개",
+  "resolutionCandidates": "기타 가능 해상도",
+  "resolutionDrawing": "그리기 영역",
+  "resolutionUnknown": "알 수 없음",
+  "resolutionNotAnalysed": "분석되지 않음",
+  "resolutionUnavailable": "메타데이터를 사용할 수 없음",
+  "resolutionDeviceManaged": "기기에서 관리하는 UI로 추정",
+  "resolutionRuntimeCalls": "런타임 화면 크기 호출 감지",
+  "resolutionRuntimeRefs": "런타임 화면 크기 참조 감지",
+  "resolutionHelp": "해상도 연산자는 검색어 없이도 사용할 수 있습니다. 우선 추정 크기만 일치하며 다른 후보와 그리기 영역은 제외됩니다. 일치해도 호환성이 보장되지 않습니다. @resolution=?는 미분석 파일을 포함하여 우선 크기가 없는 파일을 찾습니다.",
+  "resolutionTooltip": "화면 크기는 정적 분석으로 추정되며 검증되지 않았습니다. 분석 방법 보기."
 }

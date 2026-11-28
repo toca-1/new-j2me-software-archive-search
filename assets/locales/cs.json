@@ -140,5 +140,17 @@
   "pageLoadError": "Tuto stránku se nepodařilo načíst. Zkuste to znovu.",
   "searchOperatorInvalid": "Neplatný operátor @. Správnou syntaxi najdete v sekci {help} (nebo jej uzavřete do uvozovek pro doslovné hledání).",
   "searchHelpOperatorsIntro": "Metadata můžete filtrovat pomocí operátorů @ za běžným hledaným výrazem (při prvním hledání alespoň 2 znaky):",
-  "searchHelpMissingMetadata": "(chybějící metadata)"
+  "searchHelpMissingMetadata": "(chybějící metadata)",
+  "resolutionLabel": "Rozlišení",
+  "resolutionAmbiguous": "Nejednoznačné",
+  "resolutionCandidates": "Další možná rozlišení",
+  "resolutionDrawing": "Vykreslovací plocha",
+  "resolutionUnknown": "Neznámé",
+  "resolutionNotAnalysed": "Neanalyzováno",
+  "resolutionUnavailable": "Metadata nedostupná",
+  "resolutionDeviceManaged": "Rozhraní pravděpodobně spravuje zařízení",
+  "resolutionRuntimeCalls": "Zjištěna volání pro velikost obrazovky za běhu",
+  "resolutionRuntimeRefs": "Zjištěny odkazy na velikost obrazovky za běhu",
+  "resolutionHelp": "Operátory rozlišení lze použít se slovem i bez něj. Započítává se jen preferovaný odhad velikosti, nikoli alternativy ani vykreslovací plochy. Shoda nezaručuje kompatibilitu. @resolution=? najde soubory bez preferované velikosti, včetně neanalyzovaných.",
+  "resolutionTooltip": "Velikosti obrazovky jsou odhadnuté statickou analýzou, nikoli ověřené. Metodika."
 }

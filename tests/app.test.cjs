@@ -309,7 +309,7 @@ test('@ operators parse strictly and quoted tokens remain literal', () => {
   for (const query of ['sonic @version=', 'sonic @version>1.0', 'sonic @vendor="Some',
     'sonic @size>3', 'sonic @size>1XB', 'sonic @size=0.1B', 'sonic @vendor="',
     'sonic @unknown=abc', 'sonic @midp!=2.0', 'sonic -@version=1.0', 'sonic @version',
-    'sonic @size<=100KB', 'sonic @size>=100KB', 'sonic @size=<100KB',
+    'sonic @size=<100KB',
     'sonic @size=>100KB']) {
     assert.equal(parse(query).error, true, `Operator ${query} must be rejected`);
   }
@@ -450,12 +450,12 @@ test('@ refinement and sorting reuse fast metadata without extra downloads', asy
   assert.equal(run('recordReads'), 0);
 });
 
-test('Search Help documents the supported @ operators without inclusive size comparisons', () => {
+test('Search Help documents the supported @ operators including inclusive numeric comparisons', () => {
   const markup = fs.readFileSync(path.resolve(__dirname, '../html/search-help.html'), 'utf8');
   for (const operator of ['@version=', '@midp=', '@cldc=', '@vendor=', '@size&gt;', '@size&lt;'])
     assert.ok(markup.includes(operator), `Missing ${operator} from Search Help`);
-  assert.ok(!markup.includes('@size&lt;='));
-  assert.ok(!markup.includes('@size&gt;='));
+  for (const operator of ['@size&lt;=', '@size&gt;=', '@resolution=', '@width=', '@height=', '@width&gt;=', '@height&lt;='])
+    assert.ok(markup.includes(operator), `Missing ${operator}`);
   assert.match(markup, /test -game\ntest game\n"test game"\n"test game" -demo\ntestgame -test/);
   assert.match(markup, /GAME @vendor="TEST Studios"/);
   assert.match(markup, /GAME @version=\?<\/code> <span data-i18n="searchHelpMissingMetadata">\(missing metadata\)/);
@@ -508,7 +508,7 @@ test('main search applies operators after name anchoring and blocks operator-onl
 test('invalid @ refinement also links to localized Search help', async () => {
   const {run, context} = loadApp();
   const {nodes} = startupTestDom(context);
-  nodes.set('refine-query', {value: '@size<=100KB'});
+  nodes.set('refine-query', {value: '@size=>100KB'});
   nodes.set('result-sort', {value: 'default'});
   nodes.set('export-csv', {disabled: false});
   run(`originalResults = {ids: [1], summaries: new Map(), busy: false};
@@ -1928,4 +1928,175 @@ test('incomplete downloader translation falls back to untouched English guide', 
   assert.equal(element.changed, false);
   assert.equal(guide.lang, 'en');
   assert.equal(warnings.length, 1);
+});
+
+test('resolution bitmap validates counts and padding and preserves name order', async () => {
+  const {run, context} = loadApp(); context.atob = atob;
+  run(`manifest = {unique_files: 10, record_chunk: 4};
+       resolutionCatalog = {preferred_counts: {'240x320': 3}};
+       readGzipJson = async path => 'BQI=';`); // IDs 0, 2, 9
+  assert.deepEqual(Array.from(await run("resolutionBitmap('240x320').then(resolutionIds)")), [0, 2, 9]);
+  assert.deepEqual(Array.from(await run("resolutionBitmap('240x320').then(bits => [9,5,0,2].filter(id => hasResolution(bits,id)))")), [9,0,2]);
+  run("resolutionFilterCache.clear(); readGzipJson = async () => 'BYI=';");
+  await assert.rejects(run("resolutionBitmap('240x320')"), /padding/);
+  run("readGzipJson = async () => 'AQI=';");
+  await assert.rejects(run("resolutionBitmap('240x320')"), /count/);
+});
+
+test('resolution search intersects all matching IDs before pagination and supports resolution-only queries; hashes stay exact', async () => {
+  const {run, context} = loadApp(); context.atob = atob;
+  const nodes = {
+    query: {value: 'game @resolution=240x320'},
+    results: {replaceChildren(){},append(){}}, 'result-tools': {}, status: {},
+    'search-form': {querySelector: () => ({disabled:false})}, 'pagination-bottom': {replaceChildren(){}}
+  };
+  context.document.getElementById = id => nodes[id];
+  context.document.querySelector = () => ({hidden:true});
+  context.document.createElement = tag => ({tagName:tag,textContent:''});
+  run(`manifest = {unique_files:10,record_chunk:4}; resolutionCatalog = {preferred_counts:{'240x320':3}};
+       readGzipJson = async () => 'BQI=';
+       resetResultTools = () => {}; setResultControlsBusy = () => {}; updatePaginationButtons = () => {};
+       renderPage = async () => {}; searchNames = async () => [9,8,2,1,0];
+       exactHashLookup = async () => 8;`);
+  await run('runSearch()'); assert.deepEqual(Array.from(run('active')), [9,2,0]);
+  assert.deepEqual(Array.from(run('originalResults.ids')), [9,2,0]);
+  nodes.query.value='@resolution=240×320'; await run('runSearch()'); assert.deepEqual(Array.from(run('active')), [0,2,9]);
+  run("searchMode='hash'"); nodes.query.value='a'.repeat(64); await run('runSearch()');
+  assert.deepEqual(Array.from(run('active')), [8]);
+});
+
+test('resolution metadata distinguishes preferred, ambiguous, unknown and not analysed rows', () => {
+  const {run, context} = loadApp();
+  const find = downloadTestDom(context);
+  context.card = context.document.createElement('article');
+  run(`appendResolution(card, ['240x320',['240x320','128x160'],'240x307',['240x307'],'exact_candidate','image_only','fixed_area_evidence',[]]);
+       appendResolution(card, ['', ['176x208','176x220'], '', [], 'near_candidate','ambiguous','undetermined',[]]);
+       appendResolution(card, ['', [], '', [], 'no_candidate','none','undetermined',[]]);
+       appendResolution(card, ['', [], '', [], 'runtime_references_only','none','runtime_references_detected',[]]);
+       appendResolution(card, null); appendResolution(card, false); appendResolution(card, undefined);`);
+  const rows=context.card.children;
+  assert.ok(rows.every(r => r.className === 'hashline resolution-line'));
+  assert.ok(rows.every(r => r.children[1].tagName === 'code'));
+  assert.deepEqual(rows.map(r=>r.children[1].textContent),['240×320','resolutionAmbiguous','resolutionUnknown','resolutionRuntimeRefs','resolutionNotAnalysed','resolutionUnavailable']);
+  assert.ok(rows.every(r => r.children[0].children[0].textContent === 'resolutionLabel'));
+});
+
+test('drawing areas and alternatives appear only in the expanded metadata panel', async () => {
+  const {run, context} = loadApp();
+  const find = downloadTestDom(context);
+  run(`addFolderBrowser = async () => {}; detailsById = async () => [[0, {'MIDlet-Name':'Sonic'}, [], 0]];`);
+  const card = run(`renderResult(42, ${testRecord}, ['240x320',['240x320','128x160'],'240x307',['240x307'],'exact_candidate','image_only','fixed_area_evidence',[]])`);
+  const body = find(card,'metadata-body');
+  assert.equal(body.hidden,true);
+  assert.equal(find(card,'detail-group resolution-details'),null);
+  find(card,'metadata-toggle').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  const details = find(body,'detail-group resolution-details');
+  assert.ok(details);
+  assert.equal(body.hidden,false);
+  assert.deepEqual(details.children[1].children.map(n=>n.textContent),['resolutionCandidates','128×160','resolutionDrawing','240×307']);
+  assert.equal(body.children.length,2);
+  find(card,'metadata-toggle').click(); find(card,'metadata-toggle').click();
+  assert.equal(body.children.length,2);
+});
+
+test('resolution operator syntax, normalization, inclusive size and dimension comparisons', () => {
+  const {run} = loadApp();
+  const parse = q => run(`parseSearchQuery(${JSON.stringify(q)})`);
+  const fields = q => Array.from(parse(q).filters, f => [f.field, f.operator, f.value]);
+  assert.deepEqual(fields('game @RESOLUTION=240X320 @width>=240 @height<=320 @size<=1MiB'), [
+    ['resolution','=','240x320'], ['width','>=',240], ['height','<=',320], ['size','<=',1048576]
+  ]);
+  assert.deepEqual(fields('@resolution=240×320'), [['resolution','=','240x320']]);
+  assert.deepEqual(fields('@resolution=?'), [['resolution','=','?']]);
+  assert.deepEqual(Array.from(parse('"@resolution=240x320"').included), ['@resolution=240x320']);
+  for (const q of ['@resolution>240x320','@resolution=240','@resolution=0x320','@resolution=240x-320',
+    '@resolution=240x320x480','@width=0','@width=2.5','@width=240px','@height=?','@height=-20',
+    '@width=>240','@height=<320','@width!=240','-@resolution=240x320','@width=100000']) {
+    assert.equal(parse(q).error,true,q);
+  }
+  assert.equal(run("matchesSearchFilter({bytes:100000},{field:'size',operator:'>=',value:100000})"),true);
+  assert.equal(run("matchesSearchFilter({bytes:100000},{field:'size',operator:'<=',value:100000})"),true);
+});
+
+test('resolution bitmap queries combine ranges on the same preferred pair and handle unknown and absent sizes', async () => {
+  const {run,context} = loadApp(); context.atob = atob;
+  run(`manifest = {unique_files:10, record_chunk:4};
+    resolutionCatalog = {preferred_counts:{'240x320':3,'320x240':2,'176x220':2}};
+    let reads = [];
+    readGzipJson = async path => {reads.push(path); return ({'240x320':'BQI=','320x240':'SAA=','176x220':'MAA='})[path.split('/').pop().replace('.json.gz','')];};`);
+  const ids = async q => Array.from(await run(`resolutionQueryBitmap(parseSearchQuery(${JSON.stringify(q)}).filters).then(resolutionIds)`));
+  // Preferred sizes: 240x320 IDs 0,2,9; 320x240 IDs 3,6; 176x220 IDs 4,5.
+  assert.deepEqual(await ids('@width>=240 @height>=240'),[0,2,3,6,9]);
+  assert.deepEqual(await ids('@width>=240 @height>=320'),[0,2,9]);
+  assert.deepEqual(await ids('@width=320 @height=320'),[]);
+  assert.deepEqual(await ids('@width<240 @height<=220'),[4,5]);
+  assert.deepEqual(await ids('@width>240 @height<320'),[3,6]);
+  assert.deepEqual(await ids('@resolution=240×320 @width=240'),[0,2,9]);
+  assert.deepEqual(await ids('@resolution=999x999'),[]);
+  assert.deepEqual(await ids('@resolution=?'),[1,7,8]);
+  assert.deepEqual(await ids('@resolution=? @height>1'),[]);
+  assert.deepEqual(await ids('@resolution=? @resolution=240x320'),[]);
+  assert.equal(run('reads.length'),3,'Each preferred bitmap fetched once; no record shards');
+  run('resolutionCatalog = null');
+  await assert.rejects(ids('@resolution=?'),/resolutionUnavailable/);
+  await assert.rejects(ids('@width=240'),/resolutionUnavailable/);
+});
+
+test('resolution refinement works before pagination, accumulates, clears and avoids summary reads for resolution-only filters', async () => {
+  const {run,context} = loadApp(); context.atob = atob;
+  const nodes = paginationTestDom(context);
+  nodes.set('refine-query',{value:'@width>=240'}); nodes.set('result-sort',{value:'default'});
+  nodes.set('export-status',{}); nodes.set('export-csv',{}); nodes.set('result-tools',{});
+  run(`manifest={unique_files:10,record_chunk:4};
+    resolutionCatalog={preferred_counts:{'240x320':3,'320x240':2}};
+    readGzipJson=async p=>p.includes('240x320')?'BQI=':'SAA=';
+    setResultControlsBusy=()=>{}; setPaginationBusy=()=>{}; renderPage=async()=>{};
+    let summaryReads=0; prepareResultSummaries=async()=>{summaryReads++;throw Error('unnecessary summaries')};
+    originalResults={ids:[9,8,6,3,2,1,0],summaries:new Map(),ready:false,busy:false}; active=[...originalResults.ids];`);
+  await run('applyResultTools()'); assert.deepEqual(Array.from(run('active')),[9,6,3,2,0]);
+  nodes.get('refine-query').value='@height>=320'; await run('applyResultTools()');
+  assert.deepEqual(Array.from(run('active')),[9,2,0]);
+  assert.equal(nodes.get('refine-query').value,'@width>=240 @height>=320');
+  nodes.get('refine-query').value=''; await run('applyResultTools()');
+  assert.deepEqual(Array.from(run('active')),[9,8,6,3,2,1,0]);
+  assert.equal(run('summaryReads'),0);
+});
+
+test('combined main search and refinement apply resolution before metadata, sort and CSV result selection', async () => {
+  const {run,context} = loadApp(); context.atob = atob;
+  const {nodes} = startupTestDom(context);
+  nodes.set('result-tools',{}); nodes.set('refine-query',{value:''}); nodes.set('result-sort',{value:'default'});
+  nodes.set('export-status',{}); nodes.set('export-csv',{});
+  nodes.get('search-form').querySelector=()=>({disabled:false});
+  run(`manifest={unique_files:10,record_chunk:4};
+    resolutionCatalog={preferred_counts:{'240x320':3,'320x240':2}};
+    readGzipJson=async p=>p.includes('240x320')?'BQI=':'SAA=';
+    resetResultTools=()=>{}; setResultControlsBusy=()=>{}; setPaginationBusy=()=>{}; updatePaginationButtons=()=>{};
+    renderPage=async()=>{}; searchNames=async()=>[9,8,6,3,2,1,0];
+    let prepared=[]; prepareResultSummaries=async state=>{if(state.ready)return; prepared=[...state.ids];
+      for(const id of state.ids)state.summaries.set(id,{title:'Game '+id,bytes:id,fields:['game'],quick:['Game','Studio',id===3?'2':'1','CLDC-1.1','MIDP-2.0']});state.ready=true;};`);
+  nodes.get('query').value='game @width>=240 @version=1'; await run('runSearch()');
+  assert.deepEqual(Array.from(run('prepared')),[9,6,3,2,0]);
+  assert.deepEqual(Array.from(run('active')),[9,6,2,0]);
+  nodes.get('refine-query').value='@height=320 @size>=2B'; nodes.get('result-sort').value='size-asc';
+  await run('applyResultTools()'); assert.deepEqual(Array.from(run('active')),[2,9]);
+  // No text anchor is needed when there is a resolution operator.
+  nodes.get('query').value='@width=320 @version=2'; await run('runSearch()');
+  assert.deepEqual(Array.from(run('active')),[3]);
+});
+
+test('screen resolution label opens the analysis document in a new tab; no dropdown remains', () => {
+  const {run,context}=loadApp();
+  const node=tag=>({tag,children:[],append(...items){this.children.push(...items)}});
+  context.document.createElement=node; context.card=node('article');
+  run(`appendResolution(card,['240x320',['240x320'],'',[],'exact_candidate','image_only','fixed_area_evidence',[]])`);
+  const link=context.card.children[0].children[0].children[0];
+  assert.equal(link.tag,'a'); assert.equal(link.textContent,'resolutionLabel');
+  assert.equal(link.href,'https://github.com/toca-1/new-j2me-software-archive-search/blob/main/docs/RESOLUTION_ANALYSIS.md');
+  assert.equal(link.target,'_blank'); assert.equal(link.rel,'noopener noreferrer');
+  assert.equal(link.title,'resolutionTooltip');
+  assert.equal(readLocale('en').resolutionLabel,'Resolution');
+  const home=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  assert.ok(!home.includes('resolution-filter'));
 });

@@ -6,6 +6,7 @@ const ROOT = './data/';
 // the manifest fingerprint, so rebuilding the index also changes cache keys.
 const DEPLOYMENT_REVISION = 'J2ME_DEPLOYMENT_SHA_PLACEHOLDER';
 let indexCacheRevision = null;
+let resolutionCatalog = null, resolutionRevision = null, resolutionReady = null;
 
 async function manifestRevision(text) {
   // A content fingerprint prevents mixing shards if the index changes without
@@ -145,8 +146,10 @@ async function fetchIndexWithRetry(path) {
   // Always revalidate the manifest. Other index assets use a revisioned URL;
   // the browser can reuse them until the host's ordinary cache expiry. An
   // initial shard request without a revision retains the safe revalidation.
-  const versioned = path !== 'manifest.json' && indexCacheRevision !== null;
-  const url = ROOT + path + (versioned ? `?v=${indexCacheRevision}` : '');
+  const versioned = path !== 'manifest.json' && path !== 'resolution/manifest.json' && indexCacheRevision !== null;
+  const revision = path.startsWith('resolution/') && resolutionRevision
+    ? `${indexCacheRevision}-${resolutionRevision}` : indexCacheRevision;
+  const url = ROOT + path + (versioned ? `?v=${revision}` : '');
   const cache = versioned ? 'default' : 'no-cache';
   for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
     let response;
@@ -204,6 +207,168 @@ function memoized(cache, key, load, max = 20) {
     cache.delete(key); cache.set(key, promise);
   }
   return cache.get(key);
+}
+// Optional resolution overlay. The core search and exact hash lookup work
+// without it. All dimensions are static hypotheses, not compatibility claims.
+const resolutionShardCache = new Map(), resolutionFilterCache = new Map();
+const RESOLUTION_DIM = /^[1-9][0-9]{0,4}x[1-9][0-9]{0,4}$/;
+function resolutionDimension(value) { return value.replace('x', '×'); }
+function validResolutionRow(row) {
+  const candidates = (preferred, list) => Array.isArray(list) &&
+    list.every(v => typeof v === 'string' && RESOLUTION_DIM.test(v)) &&
+    new Set(list).size === list.length && (preferred === '' || list.includes(preferred));
+  return row === null || (Array.isArray(row) && row.length === 8 &&
+    candidates(row[0], row[1]) && candidates(row[2], row[3]) &&
+    row.slice(4, 7).every(v => typeof v === 'string' && v.length) &&
+    Array.isArray(row[7]) && row[7].every(v => typeof v === 'string'));
+}
+async function initResolution(coreRevision) {
+  try {
+    const info = await readJson('resolution/manifest.json');
+    if (info.schema_version !== 1 || info.analysis_version !== 'V5' ||
+        info.index_manifest_sha256 !== coreRevision || !/^[0-9a-f]{64}$/.test(coreRevision) ||
+        info.unique_files !== manifest.unique_files || info.record_chunk !== manifest.record_chunk ||
+        !/^[0-9a-f]{64}$/.test(info.source_sha256) ||
+        !/^[0-9a-f]{64}$/.test(info.ordered_sha256_digest) ||
+        !info.preferred_counts || typeof info.preferred_counts !== 'object' ||
+        Array.isArray(info.preferred_counts) ||
+        !Number.isSafeInteger(info.matched) || info.matched < 1 || info.matched > manifest.unique_files ||
+        Object.entries(info.preferred_counts).some(([key, n]) => !RESOLUTION_DIM.test(key) ||
+          !Number.isSafeInteger(n) || n < 1 || n > info.matched) ||
+        Object.values(info.preferred_counts).reduce((a,b) => a+b,0) > info.matched)
+      throw new Error('Resolution overlay does not match the current catalogue');
+    resolutionRevision = `${info.source_sha256}-${info.ordered_sha256_digest}`;
+    resolutionCatalog = info;
+  } catch (error) {
+    console.warn('[J2ME] Optional resolution index unavailable:', error);
+  }
+}
+function resolutionBitmap(size) {
+  if (!resolutionCatalog || !Object.hasOwn(resolutionCatalog.preferred_counts, size))
+    throw new Error('Unknown resolution filter');
+  return memoized(resolutionFilterCache, size, async () => {
+    const encoded = await readGzipJson(`resolution/filters/${size}.json.gz`);
+    if (typeof encoded !== 'string') throw new Error('Invalid resolution bitmap');
+    const bits = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+    if (bits.length !== Math.ceil(manifest.unique_files / 8)) throw new Error('Invalid resolution bitmap length');
+    let count = 0;
+    for (let i = 0; i < bits.length; i++) {
+      let value = bits[i];
+      if (i === bits.length-1 && manifest.unique_files % 8 &&
+          value >>> (manifest.unique_files % 8)) throw new Error('Invalid resolution bitmap padding');
+      while (value) { value &= value-1; count++; }
+    }
+    if (count !== resolutionCatalog.preferred_counts[size]) throw new Error('Invalid resolution bitmap count');
+    return bits;
+  }, 12);
+}
+function hasResolution(bits, id) {
+  return Number.isSafeInteger(id) && id >= 0 && id < manifest.unique_files &&
+    Boolean(bits[id >>> 3] & (1 << (id & 7)));
+}
+function resolutionIds(bits) {
+  const ids = [];
+  for (let id = 0; id < manifest.unique_files; id++) if (hasResolution(bits,id)) ids.push(id);
+  return ids;
+}
+// Match every constraint against the SAME preferred display pair. Unknown
+// includes both unassigned and unanalysed records, never numeric comparisons.
+function isResolutionFilter(filter) {
+  return ['resolution', 'width', 'height'].includes(filter.field);
+}
+function compareNumber(a, operator, b) {
+  switch (operator) {
+    case '=': return a === b;
+    case '>': return a > b;
+    case '<': return a < b;
+    case '>=': return a >= b;
+    case '<=': return a <= b;
+    default: return false;
+  }
+}
+function matchesResolutionSize(size, filter) {
+  if (filter.field === 'resolution') return size === filter.value;
+  const [width, height] = size.split('x').map(Number);
+  return compareNumber(filter.field === 'width' ? width : height, filter.operator, filter.value);
+}
+async function resolutionQueryBitmap(filters) {
+  if (!filters.length) return null;
+  if (resolutionReady) await resolutionReady;
+  if (!resolutionCatalog) throw new Error(t('resolutionUnavailable'));
+  const sizes = Object.keys(resolutionCatalog.preferred_counts);
+  const unknown = filters.some(f => f.field === 'resolution' && f.value === '?');
+  const bits = new Uint8Array(Math.ceil(manifest.unique_files / 8));
+  // Contradictory unknown + numeric constraints can never match.
+  if (unknown && filters.some(f => f.field !== 'resolution' || f.value !== '?')) return bits;
+  const matching = unknown ? sizes : sizes.filter(size => filters.every(f => matchesResolutionSize(size, f)));
+  // Bounded concurrency; no record or metadata shard reads are required.
+  for (let i = 0; i < matching.length; i += 6) {
+    const batch = await Promise.all(matching.slice(i, i + 6).map(resolutionBitmap));
+    for (const part of batch) for (let j = 0; j < bits.length; j++) bits[j] |= part[j];
+  }
+  if (unknown) {
+    for (let j = 0; j < bits.length; j++) bits[j] ^= 255;
+    if (manifest.unique_files % 8) bits[bits.length - 1] &= (1 << (manifest.unique_files % 8)) - 1;
+  }
+  return bits;
+}
+function withoutResolutionFilters(parsed) {
+  return {...parsed, filters: parsed.filters.filter(f => !isResolutionFilter(f))};
+}
+async function resolutionById(id) {
+  const chunk = Math.floor(id / manifest.record_chunk);
+  const rows = await memoized(resolutionShardCache, chunk, async () => {
+    const rows = await readGzipJson(`resolution/records/${String(chunk).padStart(4, '0')}.json.gz`);
+    if (!Array.isArray(rows) || rows.length !== Math.min(manifest.record_chunk,
+        manifest.unique_files - chunk * manifest.record_chunk) || !rows.every(validResolutionRow))
+      throw new Error('Invalid resolution metadata shard');
+    return rows;
+  }, 12);
+  return rows[id % manifest.record_chunk];
+}
+function resolutionMethodLink() {
+  const link = elem('a', t('resolutionLabel'), 'resolution-method-link');
+  link.href = 'https://github.com/toca-1/new-j2me-software-archive-search/blob/main/docs/RESOLUTION_ANALYSIS.md';
+  link.target = '_blank'; link.rel = 'noopener noreferrer';
+  link.title = t('resolutionTooltip');
+  return link;
+}
+function appendResolution(card, row) {
+  if (row === undefined) return; // overlay absent
+  let value;
+  if (row === null) value = t('resolutionNotAnalysed');
+  else if (row === false) value = t('resolutionUnavailable');
+  else {
+    const [preferred, candidates, , , state] = row;
+    if (preferred) value = resolutionDimension(preferred);
+    else if (candidates.length) value = t('resolutionAmbiguous');
+    else {
+      const key = {device_managed_likely: 'resolutionDeviceManaged', runtime_calls_only: 'resolutionRuntimeCalls',
+        runtime_references_only: 'resolutionRuntimeRefs'}[state] || 'resolutionUnknown';
+      value = t(key);
+    }
+  }
+  const line = elem('div', undefined, 'hashline resolution-line');
+  const label = elem('span');
+  label.append(resolutionMethodLink());
+  line.append(label, elem('code', value));
+  card.append(line);
+}
+function appendResolutionDetails(target, row) {
+  if (!Array.isArray(row)) return;
+  const [preferred, candidates, drawing, drawings] = row;
+  const alternatives = candidates.filter(v => v !== preferred);
+  const fields = elem('dl', undefined, 'manifest-grid');
+  if (alternatives.length) fields.append(elem('dt', t('resolutionCandidates')),
+    elem('dd', alternatives.map(resolutionDimension).join(' / ')));
+  if (drawings.length && (drawings.length > 1 || drawings[0] !== preferred))
+    fields.append(elem('dt', t('resolutionDrawing')),
+      elem('dd', (drawing ? [drawing, ...drawings.filter(v => v !== drawing)] : drawings)
+        .map(resolutionDimension).join(' / ')));
+  if (!fields.childElementCount) return;
+  const section = elem('section', undefined, 'detail-group resolution-details');
+  const heading = elem('h4'); heading.append(resolutionMethodLink());
+  section.append(heading, fields); target.append(section);
 }
 async function recordById(id) {
   const chunk = Math.floor(id / manifest.record_chunk);
@@ -361,8 +526,9 @@ function infoField(parent, title, value) {
   item.append(elem('span', title), elem('strong', value));
   parent.append(item);
 }
-function showDetails(target, detailRows) {
+function showDetails(target, detailRows, resolution) {
   target.replaceChildren();
+  appendResolutionDetails(target, resolution);
   if (!detailRows || !detailRows.length) {
     target.append(elem('p', t('noDetails'))); return;
   }
@@ -811,7 +977,7 @@ async function addFolderBrowser(id, record, card, downloadSection, downloadBar,
 }
 // END optional archive-folder browser (prototype v1).
 
-function renderResult(id, record) {
+function renderResult(id, record, resolution) {
   // [sha256, sha1, byteSize, sources, [title,vendor,version,cldc,midp]]
   const [sha256, sha1, bytes, sources, quick] = record;
   const [title, vendor, version, cldc, midp] = quick;
@@ -828,6 +994,7 @@ function renderResult(id, record) {
     if (midp) summary.append(elem('span', midp));
     card.append(summary);
   }
+  appendResolution(card, resolution);
   // Archive-source CRC32s belong to the same file-content hash, so show one
   // shared checksum. Flag inconsistent source metadata instead of hiding it.
   const crcValues = [...new Set(sources.map(source => String(source[3] || '').toUpperCase()).filter(Boolean))];
@@ -929,9 +1096,10 @@ function renderResult(id, record) {
     if (open && !loaded) {
       body.replaceChildren(elem('p', t('loadingMetadata'), 'small'));
       try {
-        showDetails(body, await detailsById(id)); loaded = true;
+        showDetails(body, await detailsById(id), resolution); loaded = true;
       } catch (e) {
         body.replaceChildren(elem('p', t('metadataError', {error: e.message}), 'small'));
+        appendResolutionDetails(body, resolution);
       }
     }
   });
@@ -1137,7 +1305,7 @@ function parseSearchQuery(query) {
     const quoted = raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2;
     if (!quoted && raw.startsWith('@')) {
       if (negative) return {included, excluded, filters, error: true};
-      const match = /^@(version|vendor|midp|cldc|size)(=|>|<)(.+)$/i.exec(raw);
+      const match = /^@(version|vendor|midp|cldc|size|resolution|width|height)(>=|<=|=|>|<)(.+)$/i.exec(raw);
       if (!match) return {included, excluded, filters, error: true};
       const field = match[1].toLowerCase(), operator = match[2];
       let value = match[3];
@@ -1145,7 +1313,7 @@ function parseSearchQuery(query) {
         value = value.slice(1, -1);
       else if (value.includes('"')) return {included, excluded, filters, error: true};
       value = value.trim().toLowerCase();
-      if (!value || (field !== 'size' && operator !== '='))
+      if (!value || (!['size', 'width', 'height'].includes(field) && operator !== '='))
         return {included, excluded, filters, error: true};
       if (field === 'size') {
         const sizeMatch = /^(\d+(?:\.\d+)?)(b|kb|mb|kib|mib)$/i.exec(value);
@@ -1154,6 +1322,13 @@ function parseSearchQuery(query) {
         const bytes = Number(sizeMatch[1]) * factors[sizeMatch[2].toLowerCase()];
         if (!Number.isSafeInteger(bytes)) return {included, excluded, filters, error: true};
         filters.push({field, operator, value: bytes});
+      } else if (field === 'resolution') {
+        value = value.replace('×', 'x');
+        if (value !== '?' && !RESOLUTION_DIM.test(value)) return {included, excluded, filters, error: true};
+        filters.push({field, operator, value});
+      } else if (field === 'width' || field === 'height') {
+        if (!/^[1-9][0-9]{0,4}$/.test(value)) return {included, excluded, filters, error: true};
+        filters.push({field, operator, value: Number(value)});
       } else {
         if (field === 'cldc' || field === 'midp')
           value = value.replace(new RegExp(`^${field}-`, 'i'), '');
@@ -1169,7 +1344,7 @@ function parseSearchQuery(query) {
 function matchesSearchFilter(summary, filter) {
   if (filter.field === 'size') {
     const a = summary.bytes, b = filter.value;
-    return filter.operator === '=' ? a === b : filter.operator === '>' ? a > b : a < b;
+    return compareNumber(a, filter.operator, b);
   }
   const fieldIndex = {vendor: 1, version: 2, cldc: 3, midp: 4}[filter.field];
   const raw = String(summary.quick?.[fieldIndex] ?? '').trim().toLowerCase();
@@ -1218,10 +1393,14 @@ async function applyResultTools() {
   state.busy = true; setResultControlsBusy(true); setPaginationBusy(true);
   try {
     if (parsed.error) throw new Error(t('searchOperatorInvalid', {help: t('searchHelpLink')}));
-    if (query || order !== 'default')
+    const bits = await resolutionQueryBitmap(parsed.filters.filter(isResolutionFilter));
+    if (current !== generation || originalResults !== state) return;
+    const metadata = withoutResolutionFilters(parsed);
+    if (metadata.included.length || metadata.excluded.length || metadata.filters.length || order !== 'default')
       await prepareResultSummaries(state, current);
     if (current !== generation || originalResults !== state) return;
-    active = selectResultIds(state, query, order, parsed);
+    const candidates = bits ? {...state, ids: state.ids.filter(id => hasResolution(bits, id))} : state;
+    active = selectResultIds(candidates, query, order, metadata);
     appliedRefinement = query;
     $('refine-query').value = query;
     currentPage = 1; resultViewVersion++; pageRequestId++;
@@ -1499,9 +1678,14 @@ async function renderPage(current, requestedPage, scrollToResults = false, reque
     const first = (requestedPage - 1) * requestedSize;
     const ids = active.slice(first, first + requestedSize);
     const rows = await Promise.all(ids.map(recordById));
+    if (resolutionReady) await resolutionReady;
+    if (current !== generation || view !== resultViewVersion || request !== pageRequestId) return;
+    const resolutions = resolutionCatalog ? await Promise.all(ids.map(id => resolutionById(id).catch(error => {
+      console.warn('[J2ME] Resolution metadata unavailable:', error); return false;
+    }))) : [];
     if (current !== generation || view !== resultViewVersion || request !== pageRequestId) return;
     // Commit the new size and page together; failed requests never replace cards.
-    const cards = rows.map((record, i) => renderResult(ids[i], record));
+    const cards = rows.map((record, i) => renderResult(ids[i], record, resolutions[i]));
     PAGE = requestedSize;
     currentPage = requestedPage;
     $('results').replaceChildren(...cards);
@@ -1523,6 +1707,8 @@ async function runSearch() {
   const rawTerm = $('query').value.trim();
   const term = rawTerm;
   const textTerms = searchMode === 'name' ? parseSearchQuery(rawTerm) : null;
+  const resolutionFilters = textTerms?.filters.filter(isResolutionFilter) || [];
+  const hasResolutionQuery = resolutionFilters.length > 0;
   // Use an included word/phrase to shortlist names, then check all metadata
   // for the remaining words and exclusions. A whole-index negative-only scan
   // would force hundreds of thousands of records to be downloaded.
@@ -1537,8 +1723,8 @@ async function runSearch() {
   const hashType = searchMode === 'name' ? null : detectHashType(term);
   const invalid = searchMode === 'name'
     ? (textTerms.error ? operatorErrorText() :
-       !textTerms.included.length ? t('searchHelpRequiresPositive') :
-       !anchor ? t('enterName') : null)
+       !hasResolutionQuery && !textTerms.included.length ? t('searchHelpRequiresPositive') :
+       !hasResolutionQuery && !anchor ? t('enterName') : null)
     : (!hashType ? t('enterAnyHash') : null);
   if (invalid) {
     status(t('searchError'));
@@ -1553,16 +1739,22 @@ async function runSearch() {
     let ids = [];
     let preparedSummaries = null;
     if (searchMode === 'name') {
-      ids = await searchNames(anchor, current);
+      // Intersect the full ranked text result set before metadata operations,
+      // refinement, pagination or CSV export. The cached name search stays intact.
+      const bits = await resolutionQueryBitmap(resolutionFilters);
       if (current !== generation) return;
-      if (ids.length && (textTerms.included.length > 1 || textTerms.excluded.length || textTerms.filters.length)) {
+      ids = anchor ? await searchNames(anchor, current) : resolutionIds(bits);
+      if (current !== generation) return;
+      if (bits && anchor) ids = ids.filter(id => hasResolution(bits, id));
+      const metadata = withoutResolutionFilters(textTerms);
+      if (ids.length && (metadata.included.length > (anchor ? 1 : 0) || metadata.excluded.length || metadata.filters.length)) {
         // Filter with exactly the same metadata rules as Search within results,
         // so 'prince -persia' agrees with searching 'prince' then refining.
         const initial = {ids, summaries: new Map(), ready: false, busy: false};
         originalResults = initial;
         await prepareResultSummaries(initial, current);
         if (current !== generation || originalResults !== initial) return;
-        ids = selectResultIds(initial, term, 'default', textTerms);
+        ids = selectResultIds(initial, term, 'default', metadata);
         preparedSummaries = initial.summaries;
       }
     } else {
@@ -1597,7 +1789,8 @@ async function runSearch() {
     const message = elem('div', undefined, 'empty');
     // An unsupported browser cannot fix missing gzip support by retrying.
     const unsupportedBrowser = e?.message === t('gzipRequired');
-    message.append(elem('p', unsupportedBrowser ? t('gzipRequired') : t('searchLoadError')));
+    message.append(elem('p', unsupportedBrowser ? t('gzipRequired') :
+      e?.message === t('resolutionUnavailable') ? t('resolutionUnavailable') : t('searchLoadError')));
     if (!unsupportedBrowser) {
       const retry = elem('button', t('retrySearch'), 'search-retry');
       retry.type = 'button';
@@ -1655,7 +1848,8 @@ async function init() {
     const loadedManifest = JSON.parse(manifestText);
     if (loadedManifest.schema_version !== 4) throw new Error(t('schemaMismatch'));
     const loadedNameIndex = nameIndexConfig(loadedManifest);
-    const loadedRevision = `${DEPLOYMENT_REVISION}-${await manifestRevision(manifestText)}`;
+    const coreRevision = await manifestRevision(manifestText);
+    const loadedRevision = `${DEPLOYMENT_REVISION}-${coreRevision}`;
     // Publish both settings together so a malformed index cannot leave the
     // search handler with a loaded manifest but no name-index configuration.
     manifest = loadedManifest;
@@ -1664,6 +1858,8 @@ async function init() {
     $('unique-count').textContent = fmt(manifest.unique_files);
     if ($('entries-count')) $('entries-count').textContent = fmt(manifest.total_rows);
     if ($('shared-count')) $('shared-count').textContent = fmt(manifest.shared_files);
+    resolutionReady = initResolution(coreRevision);
+    await resolutionReady;
     // Open a specific group member in a separate tab by its stable SHA-256.
     const linkedSha = new URLSearchParams(location.search).get('sha256');
     if (linkedSha && /^[0-9a-f]{64}$/i.test(linkedSha)) {

@@ -139,5 +139,17 @@
   "pageLoadError": "Could not load that page. Try again.",
   "searchOperatorInvalid": "Invalid @ operator. See {help} for supported syntax (or quote it to search literally).",
   "searchHelpOperatorsIntro": "You can filter metadata with @ operators after a normal search term (at least 2 characters in the initial search):",
-  "searchHelpMissingMetadata": "(missing metadata)"
+  "searchHelpMissingMetadata": "(missing metadata)",
+  "resolutionLabel": "Resolution",
+  "resolutionAmbiguous": "Ambiguous",
+  "resolutionCandidates": "Other possible resolutions",
+  "resolutionDrawing": "Drawing area",
+  "resolutionUnknown": "Unknown",
+  "resolutionNotAnalysed": "Not analysed",
+  "resolutionUnavailable": "Metadata unavailable",
+  "resolutionDeviceManaged": "Likely device-managed UI",
+  "resolutionRuntimeCalls": "Runtime screen-size calls detected",
+  "resolutionRuntimeRefs": "Runtime screen-size references detected",
+  "resolutionHelp": "Use resolution operators with or without a search word. Only the preferred inferred size is matched; alternatives and drawing areas are excluded. A match does not guarantee compatibility. @resolution=? finds files without a preferred size, including unanalysed files.",
+  "resolutionTooltip": "Screen sizes are inferred by static analysis, not verified. Read the methodology."
 }

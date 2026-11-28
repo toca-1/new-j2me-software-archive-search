@@ -139,5 +139,17 @@
   "pageLoadError": "Diese Seite konnte nicht geladen werden. Bitte erneut versuchen.",
   "searchOperatorInvalid": "Ungültiger @-Operator. {help} erklärt die Syntax (oder setze ihn für eine wörtliche Suche in Anführungszeichen).",
   "searchHelpOperatorsIntro": "Mit @-Operatoren kannst du Metadaten nach einem normalen Suchbegriff filtern (bei der ersten Suche mindestens 2 Zeichen):",
-  "searchHelpMissingMetadata": "(fehlende Metadaten)"
+  "searchHelpMissingMetadata": "(fehlende Metadaten)",
+  "resolutionLabel": "Auflösung",
+  "resolutionAmbiguous": "Mehrdeutig",
+  "resolutionCandidates": "Weitere mögliche Auflösungen",
+  "resolutionDrawing": "Zeichenfläche",
+  "resolutionUnknown": "Unbekannt",
+  "resolutionNotAnalysed": "Nicht analysiert",
+  "resolutionUnavailable": "Metadaten nicht verfügbar",
+  "resolutionDeviceManaged": "Wahrscheinlich geräteverwaltete Oberfläche",
+  "resolutionRuntimeCalls": "Laufzeitaufrufe zur Bildschirmgröße erkannt",
+  "resolutionRuntimeRefs": "Laufzeitreferenzen zur Bildschirmgröße erkannt",
+  "resolutionHelp": "Auflösungsoperatoren funktionieren mit oder ohne Suchwort. Nur die bevorzugte geschätzte Größe zählt, nicht Alternativen oder Zeichenflächen. Ein Treffer garantiert keine Kompatibilität. @resolution=? findet Dateien ohne bevorzugte Größe, auch nicht analysierte.",
+  "resolutionTooltip": "Bildschirmgrößen werden durch statische Analyse geschätzt, nicht verifiziert. Zur Methodik."
 }

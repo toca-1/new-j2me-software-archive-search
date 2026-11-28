@@ -140,5 +140,17 @@
   "pageLoadError": "Pagina nu a putut fi încărcată. Încearcă din nou.",
   "searchOperatorInvalid": "Operator @ invalid. Consultă {help} pentru sintaxă (sau pune-l între ghilimele pentru căutare literală).",
   "searchHelpOperatorsIntro": "Poți filtra metadatele cu operatori @ după un termen de căutare obișnuit (cel puțin 2 caractere la prima căutare):",
-  "searchHelpMissingMetadata": "(metadate lipsă)"
+  "searchHelpMissingMetadata": "(metadate lipsă)",
+  "resolutionLabel": "Rezoluție",
+  "resolutionAmbiguous": "Ambiguă",
+  "resolutionCandidates": "Alte rezoluții posibile",
+  "resolutionDrawing": "Zona de desenare",
+  "resolutionUnknown": "Necunoscută",
+  "resolutionNotAnalysed": "Neanalizat",
+  "resolutionUnavailable": "Metadate indisponibile",
+  "resolutionDeviceManaged": "Interfață probabil gestionată de dispozitiv",
+  "resolutionRuntimeCalls": "Detectate apeluri pentru dimensiunea ecranului la rulare",
+  "resolutionRuntimeRefs": "Detectate referințe la dimensiunea ecranului la rulare",
+  "resolutionHelp": "Folosiți operatorii de rezoluție cu sau fără un termen de căutare. Se potrivește doar dimensiunea estimată preferată, nu alternativele sau zonele de desenare. O potrivire nu garantează compatibilitatea. @resolution=? găsește fișiere fără dimensiune preferată, inclusiv cele neanalizate.",
+  "resolutionTooltip": "Dimensiunile ecranului sunt estimate prin analiză statică, nu verificate. Consultați metodologia."
 }
