@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""J2ME resolution analysis V5.1, consolidated distribution.
+"""J2ME resolution analysis V5.2, consolidated distribution.
 
 Linux/POSIX, Python 3.9+, standard library only. No Java execution.
 Display candidates are hypotheses, not verified device compatibility.
@@ -11,7 +11,7 @@ import types
 import hashlib
 from pathlib import Path
 
-VERSION = '5.1-standalone.1'
+VERSION = '5.2-standalone.1'
 # The scanner components below are the original V5.1 dependencies. Their
 # standalone CLI functions are retained but never invoked by the pipeline.
 # No component is written to disk or imported from adjacent source files.
@@ -2496,9 +2496,252 @@ def merge(work,cfg):
     atom_json(tmp/'summary.json',summary);os.replace(tmp,finaldir)
     print(json.dumps({k:v for k,v in summary.items() if k!='files'},indent=2));print('Merged outputs:',finaldir,flush=True)
 
+# =============================================================================
+# V5.2 path-evidence correction and catalogue reconciliation
+# =============================================================================
+import gzip
+import io
+import tempfile
+from pathlib import PurePosixPath
+
+# The archive uses xHH byte escapes for some non-ASCII filenames. Mask runs
+# rather than guessing an encoding (UTF-8, Shift-JIS, etc.). Do not apply this
+# rule to manifest attributes or in-JAR strings.
+ESCAPED_BYTES = re.compile(r'(?:x[0-9a-f]{2}){2,}', re.I)
+PATH_DIM = re.compile(r'(?<!\d)(\d{2,4})\s*[xX×хХ*]\s*(\d{2,4})(?!\d)')
+PUBLIC_FIELDS = ('sha256','v5_preferred_display_candidate','v5_display_candidates',
+                 'v5_preferred_drawing_area','v5_drawing_candidates','v5_status',
+                 'v5_evidence_tier','v5_rendering_type','v5_flags')
+LEGACY_INSPECT = rawscan.inspect
+LEGACY_PATH_PARSER = False
+
+
+def mask_encoded_bytes(text):
+    return ESCAPED_BYTES.sub(lambda m: ' ' * len(m.group()), text)
+
+
+def corrected_path_dims(path):
+    p = PurePosixPath(path)
+    return (rawscan.dims(mask_encoded_bytes(p.name)),
+            rawscan.dims(mask_encoded_bytes(str(p.parent))))
+
+
+def inspect_corrected(name, data):
+    row = LEGACY_INSPECT(name, data)
+    if not LEGACY_PATH_PARSER:
+        row['filename_dimensions'], row['directory_dimensions'] = corrected_path_dims(name)
+    return row
+
+
+rawscan.inspect = inspect_corrected
+
+
+def catalogue_path_sizes(path):
+    """Known sizes in leaf filenames or exact dimension-labelled parent dirs.
+
+    No general collection-name inference, comma syntax, device-model guesses,
+    or promotion of arbitrary nonstandard sizes from new paths.
+    """
+    p = PurePosixPath(path.replace('\\','/'))
+    def matches(text):
+        return {f'{int(w)}x{int(h)}' for w,h in PATH_DIM.findall(mask_encoded_bytes(text))} & v3.KNOWN
+    result = matches(p.name)
+    parent = mask_encoded_bytes(p.parent.name).strip()
+    if PATH_DIM.fullmatch(parent):
+        result.update(matches(parent))
+    return result
+
+
+def read_json_gz(path):
+    with gzip.open(path, 'rt', encoding='utf-8') as f:
+        return json.load(f)
+
+
+def catalogue_paths(repo, extra_csv=None):
+    data = repo/'data'; manifest = json.loads((data/'manifest.json').read_text(encoding='utf-8'))
+    expected_schema = ['sha256','sha1','size','sources','primary_midlet_metadata']
+    if manifest.get('schema_version') != 4 or manifest.get('schema') != expected_schema:
+        raise ValueError('Expected schema-4 catalogue')
+    count, chunk = manifest['unique_files'], manifest['record_chunk']
+    hints = {}; hashes = set(); stats = collections.Counter(); previous = ''
+    def add(sha, path, source):
+        if not isinstance(path,str): raise ValueError('Expected string path')
+        sizes = catalogue_path_sizes(path)
+        if sizes:
+            e = hints.setdefault(sha,{})
+            for d in sizes:
+                e.setdefault(d,set()).add((source,path))
+            stats[source+'_labelled_paths'] += 1
+    for i in range((count+chunk-1)//chunk):
+        name=f'{i:04d}.json.gz'
+        records=read_json_gz(data/'records'/name)
+        details=read_json_gz(data/'details'/name)
+        if len(records)!=len(details) or len(records)!=min(chunk,count-i*chunk):
+            raise ValueError(f'Catalogue shard length mismatch: {name}')
+        for record, detail in zip(records,details):
+            sha=record[0]
+            if not HASH.fullmatch(sha) or sha<=previous: raise ValueError('Catalogue SHA ordering mismatch')
+            previous=sha; hashes.add(sha)
+            sources=record[3]
+            for coll,filename,path,crc in sources:
+                add(sha,path,'archive_member')
+                if filename != PurePosixPath(path).name: add(sha,filename,'archive_filename')
+            if {d[0] for d in detail}!={s[0] for s in sources}: raise ValueError(f'Detail collections disagree: {sha}')
+            for coll,attrs,paths,npaths in detail:
+                if npaths<len(paths): raise ValueError(f'Invalid path count: {sha}')
+                stats['historical_paths_available']+=len(paths)
+                stats['historical_paths_omitted']+=npaths-len(paths)
+                for path in paths: add(sha,path,'historical_path')
+        if (i+1)%25==0: print(f'Catalogue shards: {i+1}',flush=True)
+    if len(hashes)!=count: raise ValueError('Catalogue count mismatch')
+    if extra_csv:
+        opener=gzip.open if extra_csv.suffix=='.gz' else open
+        with opener(extra_csv,'rt',encoding='utf-8-sig',newline='') as f:
+            for r in csv.DictReader(f):
+                sha=r['sha256'].lower()
+                if sha not in hashes: raise ValueError(f'Extra path hash not in catalogue: {sha}')
+                add(sha,r['path'],'extra_verified_path')
+    return hashes,hints,dict(stats)
+
+
+def apply_path_evidence(row, paths):
+    """Supplement the content-based V5 result; never select among alternatives."""
+    out=dict(row); flags=set(json.loads(out['v5_flags'])); pool=set(json.loads(out['v5_display_candidates']))
+    pref=out['v5_preferred_display_candidate']; sizes=set(paths)
+    if not sizes: return out
+    if len(sizes)>1: flags.add('v52_multiple_path_sizes')
+    if pref and pref in sizes: flags.add('v52_path_supports_preference')
+    if out['v5_status']=='device_managed_likely':
+        flags.add('v52_path_device_managed_conflict')
+    elif not pool:
+        pool=sizes; out['v5_status']='additional_candidate'
+        out['v5_preferred_display_candidate']=next(iter(sizes)) if len(sizes)==1 else ''
+        out['v5_evidence_tier']='path_only' if len(sizes)==1 else 'ambiguous'
+        flags.add('v52_path_only_candidate')
+    else:
+        if sizes-pool: flags.add('v52_path_additional_alternatives')
+        if not sizes&pool or (pref and pref not in sizes):
+            flags.add('v52_path_display_disagreement')
+            out['v5_preferred_display_candidate']='';out['v5_evidence_tier']='ambiguous'
+        pool |= sizes
+    if pool and not out['v5_preferred_display_candidate']: flags.add('v5_display_ambiguous')
+    out['v5_display_candidates']=v5.dump(v3.ranked(pool));out['v5_flags']=v5.dump(sorted(flags))
+    return out
+
+
+class EvidenceStreams:
+    """Merged stage CSVs are in pipeline order; read monotonically on demand."""
+    def __init__(self,stack,root):
+        self.streams={}; self.root=root; self.stack=stack
+    def get(self, name, row):
+        if name not in self.streams:
+            self.streams[name]=csv.DictReader(self.stack.enter_context((self.root/name).open(encoding='utf-8-sig',newline='')))
+        for r in self.streams[name]:
+            if r['sha256']==row['sha256']:
+                if r['path']!=row['path'] or r.get('actual_sha256',r['sha256'])!=row['sha256']:
+                    raise ValueError(f'Evidence identity mismatch {name}: {row["sha256"]}')
+                return r
+        raise ValueError(f'Missing/out-of-order evidence {name}: {row["sha256"]}')
+
+
+def rerank_from_evidence(old, raw, packed, bc, light, advanced):
+    base=v2.interpret(raw,packed,True)
+    final3={**base,**v3.evaluate(base,raw,bc,packed,packed_requested=True)}
+    final4={**final3,**v4.evaluate(final3,rebase_light(light,final3))}
+    return {**final4,**v5.evaluate(final4,bc,advanced)}
+
+
+def correct_old_path(row, streams):
+    filename,directory=corrected_path_dims(row['path'])
+    oldfile=json.loads(row['filename_dimensions']);olddir=json.loads(row['directory_dimensions'])
+    if set(filename)==set(oldfile) and set(directory)==set(olddir): return row,False
+    # Re-evaluate the actual evidence, not a guessed replacement. Confirm the
+    # original interpretation is reproducible before changing anything.
+    raw=streams.get('raw.csv',row); packed=streams.get('packed.csv',row)
+    bc=streams.get('bytecode.csv',row) if row['pipeline_deep_decision'].startswith('scan_') else None
+    light=streams.get('lightweight.csv',row)
+    advanced=streams.get('advanced.csv',row) if row['pipeline_advanced_decision']=='scan_advanced' else None
+    prior=rerank_from_evidence(row,raw,packed,bc,light,advanced)
+    for field in PUBLIC_FIELDS:
+        if field in ('v5_display_candidates','v5_drawing_candidates','v5_flags'):
+            equal=json.loads(prior[field])==json.loads(row[field])
+        else: equal=prior[field]==row[field]
+        if not equal: raise ValueError(f'V5 baseline cannot be reproduced for {row["sha256"]}: {field}')
+    raw=dict(raw,filename_dimensions=v5.dump(filename),directory_dimensions=v5.dump(directory))
+    corrected=rerank_from_evidence(row,raw,packed,bc,light,advanced)
+    flags=set(json.loads(corrected['v5_flags']));flags.add('v52_encoded_path_corrected')
+    if advanced is None and corrected['v4_status'] in ('no_candidate','runtime_calls_only','runtime_references_only'):
+        flags.add('v52_advanced_not_available_after_path_correction')
+    corrected['v5_flags']=v5.dump(sorted(flags))
+    return {**row,**corrected},True
+
+
+def reassess_main(argv):
+    p=argparse.ArgumentParser(description='V5.2: correct encoded path evidence and merge catalogue path labels; no JAR access.')
+    p.add_argument('--repo',type=Path,required=True,help='website repo with generated schema-4 core data')
+    p.add_argument('--runs',type=Path,nargs='+',required=True,help='original pipeline results directories (with raw evidence CSVs)')
+    p.add_argument('--paths-csv',type=Path,help='optional verified SHA-256/path CSV or CSV.gz from other source paths')
+    p.add_argument('--output',type=Path,required=True,help='new directory for compact CSV.gz and audit reports')
+    a=p.parse_args(argv);target=a.output.resolve()
+    if target.exists():p.error('output directory already exists')
+    if not target.parent.is_dir():p.error('output parent must exist')
+    if len(set(r.resolve() for r in a.runs))!=len(a.runs):p.error('duplicate run directory')
+    hashes,hints,path_stats=catalogue_paths(a.repo,a.paths_csv)
+    print(f'Catalogue: {len(hashes):,} hashes; {len(hints):,} with recognized path labels',flush=True)
+    seen=set();stats=collections.Counter();trans=collections.Counter();prefs=collections.Counter();statuses=collections.Counter()
+    with tempfile.TemporaryDirectory(prefix='.v52-',dir=target.parent) as tmp:
+        stage=Path(tmp)/'output';stage.mkdir()
+        with (stage/'resolution-v5.2.csv.gz').open('wb') as binary, gzip.GzipFile(fileobj=binary,filename='',mode='wb',mtime=0) as zipped, io.TextIOWrapper(zipped,encoding='utf-8',newline='') as f, (stage/'changes.csv').open('w',encoding='utf-8',newline='') as audit, (stage/'advanced_followup.csv').open('w',encoding='utf-8',newline='') as followup:
+            w=csv.DictWriter(f,fieldnames=PUBLIC_FIELDS);w.writeheader()
+            fields=['sha256','path','old_preferred','corrected_preferred','new_preferred','old_candidates','new_candidates','old_status','new_status','encoded_path_corrected','path_evidence','new_flags']
+            aw=csv.DictWriter(audit,fieldnames=fields);aw.writeheader()
+            fw=csv.DictWriter(followup,fieldnames=['sha256','path','results_directory']);fw.writeheader()
+            for root in a.runs:
+                with ExitStack() as stack:
+                    streams=EvidenceStreams(stack,root)
+                    src=csv.DictReader(stack.enter_context((root/'combined_v5.csv').open(encoding='utf-8-sig',newline='')))
+                    for old in src:
+                        sha=old['sha256']
+                        if sha not in hashes or sha in seen: raise ValueError(f'Unexpected or duplicate scan SHA: {sha}')
+                        seen.add(sha)
+                        corrected,changed=correct_old_path(old,streams)
+                        paths=hints.get(sha,{})
+                        new=apply_path_evidence(corrected,paths)
+                        w.writerow({k:new[k] for k in PUBLIC_FIELDS})
+                        op=old['v5_preferred_display_candidate'];np=new['v5_preferred_display_candidate']
+                        oc=json.loads(old['v5_display_candidates']);nc=json.loads(new['v5_display_candidates'])
+                        stats['rows']+=1;stats['encoded_path_rows_corrected']+=changed;stats['path_label_rows']+=bool(paths)
+                        stats['old_preferred']+=bool(op);stats['new_preferred']+=bool(np)
+                        stats['old_display_coverage']+=bool(oc);stats['new_display_coverage']+=bool(nc)
+                        stats['preferred_added']+=bool(np and not op);stats['preferred_withdrawn']+=bool(op and not np)
+                        stats['preferred_changed_to_other']+=bool(op and np and op!=np)
+                        new_flags=json.loads(new['v5_flags'])
+                        needs_advanced='v52_advanced_not_available_after_path_correction' in new_flags
+                        stats['advanced_not_available_after_correction']+=needs_advanced
+                        if needs_advanced:fw.writerow(dict(sha256=sha,path=old['path'],results_directory=str(root)))
+                        stats['encoded_preference_removed_or_changed']+=bool(changed and op and op!=corrected['v5_preferred_display_candidate'])
+                        stats['path_only_candidates']+=('v52_path_only_candidate' in new_flags)
+                        stats['path_disagreements']+=('v52_path_display_disagreement' in new_flags)
+                        stats['path_agrees_with_preference']+=('v52_path_supports_preference' in new_flags)
+                        if np:prefs[np]+=1
+                        statuses[new['v5_status']]+=1;trans[(old['v5_status'],new['v5_status'])]+=1
+                        if changed or paths:
+                            evidence={d:sorted([list(x) for x in ps]) for d,ps in sorted(paths.items())}
+                            aw.writerow(dict(sha256=sha,path=old['path'],old_preferred=op,corrected_preferred=corrected['v5_preferred_display_candidate'],new_preferred=np,old_candidates=old['v5_display_candidates'],new_candidates=new['v5_display_candidates'],old_status=old['v5_status'],new_status=new['v5_status'],encoded_path_corrected=str(changed).lower(),path_evidence=v5.dump(evidence),new_flags=new['v5_flags']))
+                        if stats['rows']%50000==0: print(f'Reinterpreted {stats["rows"]:,}/{len(hashes):,}',flush=True)
+        if seen!=hashes:raise ValueError(f'Missing {len(hashes-seen):,} catalogue hashes')
+        report=dict(analysis_revision='V5.2',**stats,path_source_counts=path_stats,preferred_counts=dict(prefs),statuses=dict(statuses),transitions=[{'from':x,'to':y,'count':n} for (x,y),n in sorted(trans.items())],catalogue_manifest_sha256=sha_file(a.repo/'data/manifest.json'),output_sha256=sha_file(stage/'resolution-v5.2.csv.gz'))
+        (stage/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
+        stage.rename(target)
+    print(json.dumps(report,indent=2));print('Saved:',target)
+
+
 def main():
+    global LEGACY_PATH_PARSER
+    if len(sys.argv)>1 and sys.argv[1]=='reassess':
+        reassess_main(sys.argv[2:]);return
     if len(sys.argv)>1 and sys.argv[1]=='_batch':
-        work=Path(sys.argv[2]);cfg=json.loads((work/'run.json').read_text());_configure_jar_limit(cfg['max_jar_mib']);run_batch(work,int(sys.argv[3]),cfg);return
+        work=Path(sys.argv[2]);cfg=json.loads((work/'run.json').read_text());_configure_jar_limit(cfg['max_jar_mib']);LEGACY_PATH_PARSER=cfg.get('legacy_path_parser',False);run_batch(work,int(sys.argv[3]),cfg);return
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--version',action='version',version=VERSION)
     p.add_argument('root',type=Path,help='extracted JAR directory')
@@ -2511,11 +2754,12 @@ def main():
     p.add_argument('--advanced',choices=['all','unresolved','unknown','none'],default='unresolved',help='advanced analysis policy; unresolved reproduces the V5 sample selection')
     p.add_argument('--max-jar-mib',type=int,choices=[64,128],default=64,help='outer JAR size limit only (default: 64 MiB)')
     p.add_argument('--skip-inventory-errors',action='store_true',help='explicitly exclude missing, unreadable or oversized inventory paths; record all in inventory_exclusions.csv')
+    p.add_argument('--legacy-path-parser',action='store_true',help='reproduce original V5.1 scan before V5.2 reassessment')
     p.add_argument('--model-map',type=Path);p.add_argument('--resume',action='store_true');p.add_argument('--prepare-only',action='store_true')
     a=p.parse_args();_configure_jar_limit(a.max_jar_mib);root=a.root.resolve();work=a.work_dir.resolve()
     if not root.is_dir() or min(a.workers,a.batch_size)<1 or (a.limit is not None and a.limit<1):p.error('invalid root or numeric option')
     if work.is_relative_to(root) or root.is_relative_to(work):p.error('work directory must be separate from JAR root')
-    settings=dict(root=str(root),max_jar_mib=a.max_jar_mib,skip_inventory_errors=a.skip_inventory_errors,deep=a.deep,advanced=a.advanced,batch_size=a.batch_size,baseline=str(a.baseline.resolve()) if a.baseline else None,baseline_sha256=sha_file(a.baseline) if a.baseline else None,limit=a.limit,seed=a.seed,models=load_models(a.model_map),code=code_fingerprint())
+    settings=dict(root=str(root),legacy_path_parser=a.legacy_path_parser,max_jar_mib=a.max_jar_mib,skip_inventory_errors=a.skip_inventory_errors,deep=a.deep,advanced=a.advanced,batch_size=a.batch_size,baseline=str(a.baseline.resolve()) if a.baseline else None,baseline_sha256=sha_file(a.baseline) if a.baseline else None,limit=a.limit,seed=a.seed,models=load_models(a.model_map),code=code_fingerprint())
     # POSIX file lock prevents two launchers using the same work directory.
     import fcntl
     if not a.resume:work.mkdir(parents=True,exist_ok=False)
