@@ -151,6 +151,6 @@
   "resolutionDeviceManaged": "Interfață probabil gestionată de dispozitiv",
   "resolutionRuntimeCalls": "Detectate apeluri pentru dimensiunea ecranului la rulare",
   "resolutionRuntimeRefs": "Detectate referințe la dimensiunea ecranului la rulare",
-  "resolutionHelp": "Folosiți operatorii de rezoluție cu sau fără un termen de căutare. Se potrivește doar dimensiunea estimată preferată, nu alternativele sau zonele de desenare. O potrivire nu garantează compatibilitatea. @resolution=? găsește fișiere fără dimensiune preferată, inclusiv cele neanalizate.",
+  "resolutionHelp": "Folosiți operatorii de rezoluție cu sau fără un termen de căutare. @resolution=? găsește fișierele cărora nu le este atribuită momentan nicio rezoluție.",
   "resolutionTooltip": "Dimensiunile ecranului sunt estimate prin analiză statică, nu verificate. Consultați metodologia."
 }

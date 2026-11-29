@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "Interface probablement gérée par l’appareil",
   "resolutionRuntimeCalls": "Appels de taille d’écran à l’exécution détectés",
   "resolutionRuntimeRefs": "Références à la taille d’écran à l’exécution détectées",
-  "resolutionHelp": "Utilisez les opérateurs de résolution avec ou sans mot-clé. Seule la taille estimée privilégiée est prise en compte, pas les autres possibilités ni les zones de dessin. Une correspondance ne garantit pas la compatibilité. @resolution=? trouve les fichiers sans taille privilégiée, y compris ceux non analysés.",
+  "resolutionHelp": "Utilisez les opérateurs de résolution avec ou sans mot-clé. @resolution=? trouve les fichiers auxquels aucune résolution n’est actuellement attribuée.",
   "resolutionTooltip": "Les tailles d’écran sont estimées par analyse statique, non vérifiées. Voir la méthode."
 }

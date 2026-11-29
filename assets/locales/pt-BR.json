@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "Interface provavelmente gerenciada pelo dispositivo",
   "resolutionRuntimeCalls": "Chamadas de tamanho da tela em execução detectadas",
   "resolutionRuntimeRefs": "Referências ao tamanho da tela em execução detectadas",
-  "resolutionHelp": "Use operadores de resolução com ou sem um termo de busca. Só o tamanho inferido preferido é considerado, não alternativas ou áreas de desenho. Uma correspondência não garante compatibilidade. @resolution=? encontra arquivos sem tamanho preferido, incluindo os não analisados.",
+  "resolutionHelp": "Use operadores de resolução com ou sem um termo de busca. @resolution=? encontra arquivos que atualmente não têm uma resolução atribuída.",
   "resolutionTooltip": "Os tamanhos de tela são inferidos por análise estática, não verificados. Veja a metodologia."
 }

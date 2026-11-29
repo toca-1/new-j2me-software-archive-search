@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "介面可能由裝置管理",
   "resolutionRuntimeCalls": "偵測到執行時螢幕尺寸呼叫",
   "resolutionRuntimeRefs": "偵測到執行時螢幕尺寸參照",
-  "resolutionHelp": "解析度運算符可單獨使用或與搜尋詞組合。僅比對首選推測尺寸，不包括其他候選尺寸或繪圖區域；符合條件不保證相容。@resolution=? 尋找沒有首選尺寸的檔案，包括尚未分析的檔案。",
+  "resolutionHelp": "解析度運算符可單獨使用或與搜尋詞組合。@resolution=? 尋找目前尚未指定解析度的檔案。",
   "resolutionTooltip": "螢幕尺寸由靜態分析推測，未經驗證。查看分析方法。"
 }

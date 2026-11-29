@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "Antara muka mungkin diurus peranti",
   "resolutionRuntimeCalls": "Panggilan saiz skrin semasa jalan dikesan",
   "resolutionRuntimeRefs": "Rujukan saiz skrin semasa jalan dikesan",
-  "resolutionHelp": "Gunakan operator resolusi dengan atau tanpa kata carian. Hanya saiz anggaran utama dipadankan, bukan alternatif atau kawasan lukisan. Padanan tidak menjamin keserasian. @resolution=? mencari fail tanpa saiz utama, termasuk fail yang belum dianalisis.",
+  "resolutionHelp": "Gunakan operator resolusi dengan atau tanpa kata carian. @resolution=? mencari fail yang pada masa ini belum mempunyai resolusi yang ditetapkan.",
   "resolutionTooltip": "Saiz skrin dianggarkan melalui analisis statik, bukan disahkan. Lihat metodologi."
 }

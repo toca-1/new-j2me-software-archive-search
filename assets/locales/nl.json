@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "Waarschijnlijk door apparaat beheerde interface",
   "resolutionRuntimeCalls": "Aanroepen voor schermgrootte tijdens uitvoering gedetecteerd",
   "resolutionRuntimeRefs": "Verwijzingen naar schermgrootte tijdens uitvoering gedetecteerd",
-  "resolutionHelp": "Gebruik resolutieoperatoren met of zonder zoekwoord. Alleen de geschatte voorkeursgrootte telt, niet alternatieven of tekengebieden. Een overeenkomst garandeert geen compatibiliteit. @resolution=? vindt bestanden zonder voorkeursgrootte, ook niet-geanalyseerde bestanden.",
+  "resolutionHelp": "Gebruik resolutieoperatoren met of zonder zoekwoord. @resolution=? vindt bestanden waaraan momenteel geen resolutie is toegewezen.",
   "resolutionTooltip": "Schermgroottes zijn geschat via statische analyse, niet geverifieerd. Bekijk de methode."
 }

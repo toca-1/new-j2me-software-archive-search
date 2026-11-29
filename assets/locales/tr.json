@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "Arayüz muhtemelen cihaz tarafından yönetiliyor",
   "resolutionRuntimeCalls": "Çalışma zamanı ekran boyutu çağrıları algılandı",
   "resolutionRuntimeRefs": "Çalışma zamanı ekran boyutu referansları algılandı",
-  "resolutionHelp": "Çözünürlük operatörlerini arama sözcüğüyle veya tek başına kullanın. Yalnızca tercih edilen tahmini boyut eşleşir; alternatifler ve çizim alanları dahil değildir. Eşleşme uyumluluğu garanti etmez. @resolution=? tercih edilen boyutu olmayan, analiz edilmemiş olanlar dahil, dosyaları bulur.",
+  "resolutionHelp": "Çözünürlük operatörlerini arama sözcüğüyle veya tek başına kullanın. @resolution=? şu anda çözünürlük atanmamış dosyaları bulur.",
   "resolutionTooltip": "Ekran boyutları statik analizle tahmin edilir, doğrulanmış değildir. Yöntemi inceleyin."
 }

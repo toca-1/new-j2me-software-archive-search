@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "Wahrscheinlich geräteverwaltete Oberfläche",
   "resolutionRuntimeCalls": "Laufzeitaufrufe zur Bildschirmgröße erkannt",
   "resolutionRuntimeRefs": "Laufzeitreferenzen zur Bildschirmgröße erkannt",
-  "resolutionHelp": "Auflösungsoperatoren funktionieren mit oder ohne Suchwort. Nur die bevorzugte geschätzte Größe zählt, nicht Alternativen oder Zeichenflächen. Ein Treffer garantiert keine Kompatibilität. @resolution=? findet Dateien ohne bevorzugte Größe, auch nicht analysierte.",
+  "resolutionHelp": "Auflösungsoperatoren funktionieren mit oder ohne Suchwort. @resolution=? findet Dateien, denen derzeit keine Auflösung zugeordnet ist.",
   "resolutionTooltip": "Bildschirmgrößen werden durch statische Analyse geschätzt, nicht verifiziert. Zur Methodik."
 }

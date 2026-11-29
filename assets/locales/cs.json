@@ -151,6 +151,6 @@
   "resolutionDeviceManaged": "Rozhraní pravděpodobně spravuje zařízení",
   "resolutionRuntimeCalls": "Zjištěna volání pro velikost obrazovky za běhu",
   "resolutionRuntimeRefs": "Zjištěny odkazy na velikost obrazovky za běhu",
-  "resolutionHelp": "Operátory rozlišení lze použít se slovem i bez něj. Započítává se jen preferovaný odhad velikosti, nikoli alternativy ani vykreslovací plochy. Shoda nezaručuje kompatibilitu. @resolution=? najde soubory bez preferované velikosti, včetně neanalyzovaných.",
+  "resolutionHelp": "Operátory rozlišení lze použít s vyhledávacím výrazem i bez něj. @resolution=? najde soubory, které momentálně nemají přiřazené rozlišení.",
   "resolutionTooltip": "Velikosti obrazovky jsou odhadnuté statickou analýzou, nikoli ověřené. Metodika."
 }

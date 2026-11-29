@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "可能由设备管理的界面",
   "resolutionRuntimeCalls": "检测到运行时屏幕尺寸调用",
   "resolutionRuntimeRefs": "检测到运行时屏幕尺寸引用",
-  "resolutionHelp": "分辨率运算符可单独使用或与搜索词组合。仅匹配首选推测尺寸，不包括其他候选尺寸或绘制区域；匹配不保证兼容。@resolution=? 查找没有首选尺寸的文件，包括尚未分析的文件。",
+  "resolutionHelp": "分辨率运算符可单独使用或与搜索词组合。@resolution=? 查找当前尚未分配分辨率的文件。",
   "resolutionTooltip": "屏幕尺寸由静态分析推测，未经验证。查看分析方法。"
 }

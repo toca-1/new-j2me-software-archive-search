@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "기기에서 관리하는 UI로 추정",
   "resolutionRuntimeCalls": "런타임 화면 크기 호출 감지",
   "resolutionRuntimeRefs": "런타임 화면 크기 참조 감지",
-  "resolutionHelp": "해상도 연산자는 검색어 없이도 사용할 수 있습니다. 우선 추정 크기만 일치하며 다른 후보와 그리기 영역은 제외됩니다. 일치해도 호환성이 보장되지 않습니다. @resolution=?는 미분석 파일을 포함하여 우선 크기가 없는 파일을 찾습니다.",
+  "resolutionHelp": "해상도 연산자는 검색어와 함께 또는 단독으로 사용할 수 있습니다. @resolution=?는 현재 해상도가 지정되지 않은 파일을 찾습니다.",
   "resolutionTooltip": "화면 크기는 정적 분석으로 추정되며 검증되지 않았습니다. 분석 방법 보기."
 }

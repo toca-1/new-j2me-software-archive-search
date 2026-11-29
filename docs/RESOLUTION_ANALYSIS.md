@@ -30,6 +30,21 @@ The output directory must be new and separate from the input tree. Defaults: 4 i
 
 Evidence includes manifest and path metadata, ordinary and packed image headers, Java bytecode, drawing-area inference and targeted advanced analysis. V5.2 fixed false dimensions in encoded filenames and incorporated verified archive-member names and retained historical paths. V5.3 retains a conflicting preferred display only when supported by a unique manifest declaration or corroborating image and unique direct bytecode evidence without competing strong evidence. A trusted additional `--paths-csv` (`sha256,path`) may be supplied for future investigations.
 
+## Non-numerical resolution labels
+
+When no preferred screen size can be assigned, the website displays one of these labels instead of a numerical resolution:
+
+| Website label | Meaning |
+| --- | --- |
+| Ambiguous | One or more possible screen sizes were found, but the evidence does not justify choosing a preferred size. See *Other possible resolutions* in the expanded metadata |
+| Runtime screen-size calls detected | The bytecode contains calls that query the canvas or screen dimensions at runtime (for example, `getWidth()` or `getHeight()`) |
+| Runtime screen-size references detected | References to screen-size methods or related runtime dimension evidence were found, but an actual call was not established |
+| Likely device-managed UI | Evidence suggests a high-level MIDP interface (such as forms or lists) managed by the device rather than custom canvas rendering |
+| Unknown | No preferred size or alternative display hypothesis was found and none of the above labels applies; this includes files for which only a drawing area was inferred |
+| Metadata unavailable | The website could not load the resolution metadata for this entry. This is a data-loading issue, not an analysis result |
+
+*Drawing area* is shown separately in the expanded metadata when applicable. It describes an inferred rendering area, which may differ from the physical screen size. `@resolution=?` matches entries with no preferred numerical size in a loaded overlay, including ambiguous, unknown and not analysed entries.
+
 ## Published results
 
 | Classification | JARs |

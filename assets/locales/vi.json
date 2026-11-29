@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "Giao diện có thể do thiết bị quản lý",
   "resolutionRuntimeCalls": "Phát hiện lệnh gọi kích thước màn hình khi chạy",
   "resolutionRuntimeRefs": "Phát hiện tham chiếu kích thước màn hình khi chạy",
-  "resolutionHelp": "Dùng toán tử độ phân giải có hoặc không có từ khóa. Chỉ kích thước suy đoán ưu tiên được đối chiếu, không gồm kích thước thay thế hay vùng vẽ. Kết quả khớp không đảm bảo tương thích. @resolution=? tìm tệp không có kích thước ưu tiên, kể cả tệp chưa phân tích.",
+  "resolutionHelp": "Dùng toán tử độ phân giải có hoặc không có từ khóa. @resolution=? tìm các tệp hiện chưa được gán độ phân giải.",
   "resolutionTooltip": "Kích thước màn hình được suy đoán bằng phân tích tĩnh, chưa xác minh. Xem phương pháp."
 }

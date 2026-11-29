@@ -150,6 +150,6 @@
   "resolutionDeviceManaged": "Antarmuka kemungkinan dikelola perangkat",
   "resolutionRuntimeCalls": "Panggilan ukuran layar saat berjalan terdeteksi",
   "resolutionRuntimeRefs": "Referensi ukuran layar saat berjalan terdeteksi",
-  "resolutionHelp": "Gunakan operator resolusi dengan atau tanpa kata pencarian. Hanya ukuran perkiraan utama yang dicocokkan, bukan alternatif atau area gambar. Kecocokan tidak menjamin kompatibilitas. @resolution=? menemukan file tanpa ukuran utama, termasuk yang belum dianalisis.",
+  "resolutionHelp": "Gunakan operator resolusi dengan atau tanpa kata pencarian. @resolution=? menemukan file yang saat ini belum memiliki resolusi yang ditetapkan.",
   "resolutionTooltip": "Ukuran layar diperkirakan melalui analisis statis, bukan diverifikasi. Lihat metodologi."
 }

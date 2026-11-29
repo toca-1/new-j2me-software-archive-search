@@ -152,6 +152,6 @@
   "resolutionDeviceManaged": "Interfejs prawdopodobnie zarządzany przez urządzenie",
   "resolutionRuntimeCalls": "Wykryto wywołania rozmiaru ekranu w czasie działania",
   "resolutionRuntimeRefs": "Wykryto odwołania do rozmiaru ekranu w czasie działania",
-  "resolutionHelp": "Operatorów rozdzielczości można używać z hasłem lub bez niego. Uwzględniany jest tylko preferowany szacowany rozmiar, nie alternatywy ani obszary rysowania. Dopasowanie nie gwarantuje zgodności. @resolution=? wyszukuje pliki bez preferowanego rozmiaru, także nieprzeanalizowane.",
+  "resolutionHelp": "Operatorów rozdzielczości można używać z hasłem lub bez niego. @resolution=? wyszukuje pliki, którym obecnie nie przypisano rozdzielczości.",
   "resolutionTooltip": "Rozmiary ekranu oszacowano analizą statyczną, nie zweryfikowano. Zobacz metodologię."
 }

@@ -147,6 +147,6 @@
   "resolutionDeviceManaged": "端末管理のUIと思われます",
   "resolutionRuntimeCalls": "実行時の画面サイズ取得呼び出しを検出",
   "resolutionRuntimeRefs": "実行時の画面サイズへの参照を検出",
-  "resolutionHelp": "解像度演算子は検索語の有無にかかわらず使えます。優先される推定サイズのみが対象で、他の候補や描画領域は含まれません。一致しても互換性は保証されません。@resolution=? は優先サイズがないファイル（未解析のものを含む）を検索します。",
+  "resolutionHelp": "解像度演算子は検索語の有無にかかわらず使えます。@resolution=? は現在解像度が割り当てられていないファイルを検索します。",
   "resolutionTooltip": "画面サイズは静的解析による推定値で、検証済みではありません。解析方法を読む。"
 }
