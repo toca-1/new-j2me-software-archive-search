@@ -458,7 +458,13 @@ test('Search Help documents the supported @ operators including inclusive numeri
     assert.ok(markup.includes(operator), `Missing ${operator}`);
   assert.match(markup, /test -game\ntest game\n"test game"\n"test game" -demo\ntestgame -test/);
   assert.match(markup, /GAME @vendor="TEST Studios"/);
-  assert.match(markup, /GAME @resolution=\?<\/code> <span data-i18n="searchHelpMissingMetadata">\(missing metadata\)/);
+  assert.ok(markup.includes(`<p data-i18n="resolutionHelp">${readLocale('en').resolutionHelp}</p>`),
+    'Show the localized resolution explanation and its English fallback');
+  for (const example of ['GAME @resolution=240x320', '@resolution=240x320',
+    '@width=240 @height=320', '@resolution=?'])
+    assert.ok(markup.includes(`<code>${example}</code>`), `Missing resolution example: ${example}`);
+  assert.ok(!markup.includes('data-i18n="searchHelpMissingMetadata"'),
+    'No preferred resolution does not necessarily mean missing metadata');
   assert.ok(!markup.includes('forgotten sands'));
   assert.ok(!markup.includes('searchHelpOperatorsNote'));
   assert.ok(!markup.includes('data-i18n="searchHelpRequiresPositive"'));

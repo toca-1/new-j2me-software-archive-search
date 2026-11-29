@@ -9,7 +9,7 @@ This independent index covers [TwoSpacesSG's "New J2ME Software Archive"](https:
 There are two main search modes:
 1. **Text search**
 
-Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operations like `@resolution=AxB` or `@version=x.y` (see [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) for detailed instructions)
+Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operators like `@version=x.y` or screen-resolution filters (`@resolution=240x320`, `@width=240`, `@height=320`). See [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) and [resolution methodology](RESOLUTION_ANALYSIS.md) for details and a list of all commands.
 
 2. **Hash search**
 
@@ -19,18 +19,17 @@ A single Hash search mode which automatically detects complete CRC32, SHA-1, or 
 
 Moreover, the following information and features are available once a search has been conducted:
 - MIDlet name, vendor, version, CLDC, and MIDP information where available
+- Inferred screen resolution where available, with alternative candidates and drawing-area evidence in the expanded manifest
 - Direct download links to individual JAR files on the Internet Archive and other mirror sites, together with alternative downloader instructions and copyable commands for Windows and Linux/macOS
-- Page through matching files in groups of 5 by default (adjustable to 10, 20, or 50), with Previous/Next, numbered pages, and a clickable ellipsis for direct page jumps; switching sort order or refinement starts again at page 1
-- Export the full current search result set, including refinements and sorting (up to 10,000 unique files per export, not just the visible page)
+- Export the full current search result set (up to 10,000 unique files per export)
 - Expandable manifest details and historical original-source locations
 - Expandable "Other files" browser for distinct JAR contents in the same archive folder with filtering
-## Browser caching
-
-The search index manifest (`data/manifest.json`) is revalidated when the page loads. Search shards and supplemental data use ordinary HTTP caching with a versioned `?v=` URL derived from the manifest and the deployed commit. The GitHub Pages workflow inserts the current commit SHA into the deployed `assets/app.js`, so new deployments receive new cache keys without changing the checked-in index files. Translations are also versioned; update their revision strings and the matching HTML script URLs whenever locales change.
 
 ## Obtain the verified file indexes
 
 The current [release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/index-v2) contains `jarchive-combined-verified-v2.csv.gz`, its `.sha256` checksum, and an acceptance report for the expanded three-collection index. It provides verified, downloadable snapshots of the archive catalogues which are intended for reference, independent verification, and use by third-party tools without requiring a full archive rebuild. The release contains file paths, sizes, and checksums (but not the complete metadata and auxiliary indexes required to reproduce the website; how this is done is described in the very next section).
+
+The supplementary [J2ME Screen Resolution Metadata v1 release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/resolution-v1) contains `jarchive-resolution-v5.3.csv.gz`, its `.sha256` checksum and an acceptance report. All 621,715 unique JARs in index v2 were analysed: 493,936 (79.45%) have numerical display hypotheses, including 419,480 (67.47%) with a preferred size. See [RESOLUTION_ANALYSIS.md](RESOLUTION_ANALYSIS.md) for the methodology, limitations and reproduction instructions.
 
 ### Run or rebuild locally
 
@@ -43,7 +42,21 @@ Then open the terminal in the location where the repository is cloned and run
 ```sh
 python3 tools/rebuild_independent.py
 ```
-This generates `jarchive-combined-verified-v2.csv.gz` (in `~/j2me-independent-rebuild/independent-output`) and a standalone website preview (`~/j2me-independent-rebuild/independent-output/website-preview/`) containing the search index, folder browser, search summaries and Mini download maps. To preview the checked-in website instead, run `python3 -m http.server 8000` from the repository root and open <http://localhost:8000/>.
+This generates `jarchive-combined-verified-v2.csv.gz` (in `~/j2me-independent-rebuild/independent-output`) and a standalone website preview (`~/j2me-independent-rebuild/independent-output/website-preview/`) containing the search index, folder browser, search summaries and Mini download maps. The independent rebuild uses the three original archives, not the repository's generated data. It does not reconstruct historical original-source paths, supplemental upstream download mappings (`data/upstream/`), or the Full/Lite range-retrieval index (`retrieval/v1/`).
+
+### Attach the published resolution metadata
+
+Download `jarchive-resolution-v5.3.csv.gz` and `jarchive-resolution-v5.3.csv.gz.sha256` from the [resolution-v1 release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/resolution-v1) into `~/Downloads`. From the cloned repository root, run:
+
+```sh
+PREVIEW="$HOME/j2me-independent-rebuild/independent-output/website-preview"
+(cd ~/Downloads && sha256sum -c jarchive-resolution-v5.3.csv.gz.sha256) &&
+  python3 tools/build_resolution_index.py --repo "$PREVIEW" \
+    --input "$HOME/Downloads/jarchive-resolution-v5.3.csv.gz" &&
+  python3 tools/build_resolution_index.py --repo "$PREVIEW" --check
+```
+
+The builder matches the released hypotheses to the rebuilt catalogue by SHA-256 and creates `data/resolution/` for the preview's own core manifest and record order. To serve the rebuilt preview, run `cd "$PREVIEW" && python3 -m http.server 8001` and open <http://localhost:8001/>. To preview the checked-in website instead, run `python3 -m http.server 8000` from the repository root and open <http://localhost:8000/>.
 
 ## Downloads, third-party content, and licensing
 

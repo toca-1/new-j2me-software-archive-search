@@ -4,7 +4,7 @@ This document records the indexed collections and separately examined upstream s
 
 ## Indexed archive collections (current v2)
 
-The search index combines JARchive v11 (618,031 source entries), JARchiveLite v11 (198,184) from the [New J2ME Software Archive](https://archive.org/details/96x65pixels_j2me), and 96x65pixels J2ME Mini (1,428 new source entries) from [the Mini collection](https://archive.org/details/96x65pixels_j2me_mini). The v2 index contains 817,643 source entries representing 621,715 unique SHA-256 file contents. Its separate Mini SHA-1 lookup provides 225,867 individual-member URLs, most pointing to files already present in v1 rather than creating duplicate records. See the [index-v2 release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/index-v2) for the verified CSV and its checksum.
+The search index combines JARchive v11 (618,031 source entries), JARchiveLite v11 (198,184) from the [New J2ME Software Archive](https://archive.org/details/96x65pixels_j2me), and 96x65pixels J2ME Mini (1,428 new source entries) from [the Mini collection](https://archive.org/details/96x65pixels_j2me_mini). The v2 index contains 817,643 source entries representing 621,715 unique SHA-256 file contents. Its separate Mini SHA-1 lookup provides 225,867 individual-member URLs, most pointing to files already present in v1 rather than creating duplicate records. See the [index-v2 release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/index-v2) for the verified CSV and its checksum. The supplementary [resolution-v1 release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/resolution-v1) provides inferred screen-resolution metadata for all 621,715 distinct v2 hashes; see [RESOLUTION_ANALYSIS.md](RESOLUTION_ANALYSIS.md) for its methodology and limitations.
 
 The description of the original JARchive identifies ten historical upstream collections:
 
@@ -23,7 +23,9 @@ The description of the original JARchive identifies ten historical upstream coll
 
 Additionally, the third-party mirror [nnproject](https://f.nnproject.cc/jarchive/) has been incorporated into the site. Instructions on how to rebuild directly from the original archives can be found [in the readme](https://github.com/toca-1/new-j2me-software-archive-search/blob/main/docs/README.md#run-or-rebuild-locally).
 
-# Matching and publication methodology
+# Historical upstream matching and publication methodology (v1)
+
+The following procedure describes the original upstream comparison, not the construction of the current three-collection v2 catalogue.
 
 1. Use the [verified base-index release](https://github.com/toca-1/new-j2me-software-archive-search/releases/tag/index-v1) (`jarchive-combined-verified.csv.gz`) as the reference set of SHA-256 hashes.
 2. Read `.jar` members in the relevant upstream packages (directly from ZIPs or from extracted 7z contents), calculate SHA-256, and retain the exact containing archive filename and member path. Unified 2019 is an exception: its publisher-provided metadata hashes were used for a coverage-only comparison.
@@ -49,4 +51,4 @@ As of November 11, 2026:
 | Missing hashes associated with at least one `.jar` filename | 134,042 |
 | Missing hashes without a `.jar` filename | 68 |
 
-These results were obtained by comparing the available unmatched inventories against the 620,287 distinct SHA-256 values in the verified base index.
+These results were obtained by comparing the available unmatched inventories against the 620,287 distinct SHA-256 values in the verified v1 base index. They are historical figures, not a current missing-file count against v2. The 1,428 Mini-exclusive hashes added in v2 have not been reconciled against this historical unmatched inventory here.
