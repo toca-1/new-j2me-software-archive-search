@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""J2ME resolution analysis V5.2, consolidated distribution.
+"""J2ME resolution analysis V5.3, consolidated distribution.
 
 Linux/POSIX, Python 3.9+, standard library only. No Java execution.
 Display candidates are hypotheses, not verified device compatibility.
@@ -11,7 +11,7 @@ import types
 import hashlib
 from pathlib import Path
 
-VERSION = '5.2-standalone.1'
+VERSION = '5.3-standalone.2'
 # The scanner components below are the original V5.1 dependencies. Their
 # standalone CLI functions are retained but never invoked by the pipeline.
 # No component is written to disk or imported from adjacent source files.
@@ -2629,6 +2629,61 @@ def apply_path_evidence(row, paths):
     return out
 
 
+def conflict_strength(row, paths):
+    """Explain a prospective path veto using saved content evidence.
+
+    A manifest is a declaration, not proof of physical compatibility. Graphics
+    plus direct bytecode are corroborating observations, not independent tests.
+    Do not count duplicate path strings as independent votes.
+    """
+    pref=row['v5_preferred_display_candidate']
+    if not pref or pref in paths or not paths:
+        return ''
+    manifests={m['size'] for m in json.loads(row['manifest_evidence'])}
+    direct=set(json.loads(row['bytecode_direct_candidates']))
+    images=set(json.loads(row['ranked_image_candidates']))
+    flags=set(json.loads(row['v5_flags']))
+    # An internal contradiction should not be hidden by the weighting policy.
+    if flags & {'exact_sources_disagree','near_exact_disagreement',
+                'manifest_path_disagreement','largest_image_metadata_disagreement',
+                'metadata_image_disagreement','v5_display_source_disagreement',
+                'v4_disjoint_supported_evidence','v4_preferred_size_disagreement'}:
+        return 'internal_disagreement'
+    if manifests and manifests != {pref}:
+        return 'competing_manifest'
+    if direct and pref not in direct:
+        return 'competing_direct_bytecode'
+    # Even a unique manifest declaration should not automatically defeat a
+    # competing size supported by both images and direct bytecode.
+    if (set(paths)-{pref}) & direct & images:
+        return 'competing_corroboration'
+    if manifests == {pref}:
+        return 'unique_manifest'
+    if (row['v5_evidence_tier']=='corroborated_exact' and direct=={pref}
+            and pref in images and row['bytecode_scan_status']=='ok'):
+        return 'image_and_unique_direct_bytecode'
+    return 'insufficient_content_corroboration'
+
+
+def apply_weighted_path_evidence(row, paths):
+    out=apply_path_evidence(row,paths)
+    reason=conflict_strength(row,paths)
+    flags=set(json.loads(out['v5_flags']))
+    if reason and 'v52_path_display_disagreement' in flags:
+        pref=row['v5_preferred_display_candidate']
+        if 'x'.join(reversed(pref.split('x'))) in paths:
+            flags.add('v53_path_orientation_reversal')
+        if reason in {'unique_manifest','image_and_unique_direct_bytecode'}:
+            out['v5_preferred_display_candidate']=pref
+            out['v5_evidence_tier']=row['v5_evidence_tier']
+            flags.discard('v5_display_ambiguous')
+            flags.add('v53_preference_retained_'+reason)
+        else:
+            flags.add('v53_preference_withheld_'+reason)
+        out['v5_flags']=v5.dump(sorted(flags))
+    return out,reason
+
+
 class EvidenceStreams:
     """Merged stage CSVs are in pipeline order; read monotonically on demand."""
     def __init__(self,stack,root):
@@ -2651,10 +2706,12 @@ def rerank_from_evidence(old, raw, packed, bc, light, advanced):
     return {**final4,**v5.evaluate(final4,bc,advanced)}
 
 
-def correct_old_path(row, streams):
+def correct_old_path(row, streams, followup=None):
     filename,directory=corrected_path_dims(row['path'])
     oldfile=json.loads(row['filename_dimensions']);olddir=json.loads(row['directory_dimensions'])
-    if set(filename)==set(oldfile) and set(directory)==set(olddir): return row,False
+    if set(filename)==set(oldfile) and set(directory)==set(olddir):
+        if followup is not None: raise ValueError(f'Unexpected follow-up for unchanged path: {row["sha256"]}')
+        return row,False,row
     # Re-evaluate the actual evidence, not a guessed replacement. Confirm the
     # original interpretation is reproducible before changing anything.
     raw=streams.get('raw.csv',row); packed=streams.get('packed.csv',row)
@@ -2673,27 +2730,63 @@ def correct_old_path(row, streams):
     if advanced is None and corrected['v4_status'] in ('no_candidate','runtime_calls_only','runtime_references_only'):
         flags.add('v52_advanced_not_available_after_path_correction')
     corrected['v5_flags']=v5.dump(sorted(flags))
-    return {**row,**corrected},True
+    before={**row,**corrected}
+    if followup is None: return before,True,before
+    if 'v52_advanced_not_available_after_path_correction' not in flags:
+        raise ValueError(f'Unexpected advanced follow-up: {row["sha256"]}')
+    # The follow-up may have used an alias or hash-based filename. Only reuse
+    # its verified, content-derived advanced evidence; keep the original path,
+    # raw graphics, manifest, bytecode and lightweight evidence.
+    corrected=rerank_from_evidence(row,raw,packed,bc,light,followup)
+    flags=set(json.loads(corrected['v5_flags']))
+    flags.update({'v52_encoded_path_corrected','v53_advanced_followup_merged'})
+    corrected['v5_flags']=v5.dump(sorted(flags))
+    return {**row,**corrected},True,before
+
+
+def read_advanced_followup(root):
+    if root is None: return {}
+    path=root/'advanced.csv'
+    summary=json.loads((root/'summary.json').read_text(encoding='utf-8'))
+    if summary.get('files',{}).get('advanced.csv')!=sha_file(path):
+        raise ValueError('Follow-up advanced.csv checksum differs from run summary')
+    rows={}
+    with path.open(encoding='utf-8-sig',newline='') as f:
+        rd=csv.DictReader(f)
+        if not v5.ADV.issubset(rd.fieldnames or []): raise ValueError('Missing advanced evidence columns')
+        for r in rd:
+            h=r['sha256']
+            if not HASH.fullmatch(h) or h in rows or not v5.verified(r,r):
+                raise ValueError(f'Duplicate or unverified advanced follow-up: {h}')
+            rows[h]=r
+    if not rows or len(rows)!=summary['unique_jars'] or summary.get('advanced_decisions')!={'scan_advanced':len(rows)}:
+        raise ValueError('Follow-up must contain one advanced scan for every JAR')
+    return rows
 
 
 def reassess_main(argv):
-    p=argparse.ArgumentParser(description='V5.2: correct encoded path evidence and merge catalogue path labels; no JAR access.')
+    p=argparse.ArgumentParser(description='V5.3: correct encoded paths, merge catalogue labels and compare evidence policies; no JAR access.')
     p.add_argument('--repo',type=Path,required=True,help='website repo with generated schema-4 core data')
     p.add_argument('--runs',type=Path,nargs='+',required=True,help='original pipeline results directories (with raw evidence CSVs)')
     p.add_argument('--paths-csv',type=Path,help='optional verified SHA-256/path CSV or CSV.gz from other source paths')
+    p.add_argument('--advanced-followup',type=Path,help='results directory of the complete advanced follow-up run; join advanced evidence by verified SHA-256')
     p.add_argument('--output',type=Path,required=True,help='new directory for compact CSV.gz and audit reports')
+    p.add_argument('--path-policy',choices=['weighted','conservative'],default='weighted',help='weighted retains strongly supported preferences; conservative reproduces V5.2')
     a=p.parse_args(argv);target=a.output.resolve()
+    revision='V5.3' if a.path_policy=='weighted' else 'V5.2'
+    output_name='resolution-'+revision.lower()+'.csv.gz'
     if target.exists():p.error('output directory already exists')
     if not target.parent.is_dir():p.error('output parent must exist')
     if len(set(r.resolve() for r in a.runs))!=len(a.runs):p.error('duplicate run directory')
+    followups=read_advanced_followup(a.advanced_followup); used_followups=set()
     hashes,hints,path_stats=catalogue_paths(a.repo,a.paths_csv)
     print(f'Catalogue: {len(hashes):,} hashes; {len(hints):,} with recognized path labels',flush=True)
-    seen=set();stats=collections.Counter();trans=collections.Counter();prefs=collections.Counter();statuses=collections.Counter()
-    with tempfile.TemporaryDirectory(prefix='.v52-',dir=target.parent) as tmp:
+    seen=set();stats=collections.Counter();trans=collections.Counter();prefs=collections.Counter();statuses=collections.Counter(); conflicts=collections.Counter(); conflict_tiers=collections.Counter()
+    with tempfile.TemporaryDirectory(prefix='.v53-',dir=target.parent) as tmp:
         stage=Path(tmp)/'output';stage.mkdir()
-        with (stage/'resolution-v5.2.csv.gz').open('wb') as binary, gzip.GzipFile(fileobj=binary,filename='',mode='wb',mtime=0) as zipped, io.TextIOWrapper(zipped,encoding='utf-8',newline='') as f, (stage/'changes.csv').open('w',encoding='utf-8',newline='') as audit, (stage/'advanced_followup.csv').open('w',encoding='utf-8',newline='') as followup:
+        with (stage/output_name).open('wb') as binary, gzip.GzipFile(fileobj=binary,filename='',mode='wb',mtime=0) as zipped, io.TextIOWrapper(zipped,encoding='utf-8',newline='') as f, (stage/'changes.csv').open('w',encoding='utf-8',newline='') as audit, (stage/'advanced_followup.csv').open('w',encoding='utf-8',newline='') as followup:
             w=csv.DictWriter(f,fieldnames=PUBLIC_FIELDS);w.writeheader()
-            fields=['sha256','path','old_preferred','corrected_preferred','new_preferred','old_candidates','new_candidates','old_status','new_status','encoded_path_corrected','path_evidence','new_flags']
+            fields=['sha256','path','old_preferred','corrected_preferred','new_preferred','old_candidates','new_candidates','old_status','new_status','encoded_path_corrected','path_evidence','new_flags','corrected_evidence_tier','conservative_preferred','conflict_strength']
             aw=csv.DictWriter(audit,fieldnames=fields);aw.writeheader()
             fw=csv.DictWriter(followup,fieldnames=['sha256','path','results_directory']);fw.writeheader()
             for root in a.runs:
@@ -2704,9 +2797,25 @@ def reassess_main(argv):
                         sha=old['sha256']
                         if sha not in hashes or sha in seen: raise ValueError(f'Unexpected or duplicate scan SHA: {sha}')
                         seen.add(sha)
-                        corrected,changed=correct_old_path(old,streams)
+                        corrected,changed,before=correct_old_path(old,streams,followups.get(sha))
                         paths=hints.get(sha,{})
-                        new=apply_path_evidence(corrected,paths)
+                        if sha in followups:
+                            used_followups.add(sha)
+                            previous=(apply_weighted_path_evidence(before,paths)[0] if a.path_policy=='weighted' else apply_path_evidence(before,paths))
+                            stats['advanced_followup_merged']+=1
+                            stats['advanced_followup_partial']+=followups[sha]['scan_status']=='partial'
+                        conservative=apply_path_evidence(corrected,paths)
+                        reason=conflict_strength(corrected,paths)
+                        new=apply_weighted_path_evidence(corrected,paths)[0] if a.path_policy=='weighted' else conservative
+                        if sha in followups:
+                            stats['advanced_followup_display_delta']+=int(bool(json.loads(new['v5_display_candidates'])))-int(bool(json.loads(previous['v5_display_candidates'])))
+                            stats['advanced_followup_preferred_delta']+=int(bool(new['v5_preferred_display_candidate']))-int(bool(previous['v5_preferred_display_candidate']))
+                        cp=conservative['v5_preferred_display_candidate']
+                        stats['conservative_preferred']+=bool(cp)
+                        stats['weighted_preferences_retained']+=bool(new['v5_preferred_display_candidate'] and not cp)
+                        if reason:
+                            conflicts[reason]+=1
+                            conflict_tiers[corrected['v5_evidence_tier']]+=1
                         w.writerow({k:new[k] for k in PUBLIC_FIELDS})
                         op=old['v5_preferred_display_candidate'];np=new['v5_preferred_display_candidate']
                         oc=json.loads(old['v5_display_candidates']);nc=json.loads(new['v5_display_candidates'])
@@ -2719,7 +2828,7 @@ def reassess_main(argv):
                         needs_advanced='v52_advanced_not_available_after_path_correction' in new_flags
                         stats['advanced_not_available_after_correction']+=needs_advanced
                         if needs_advanced:fw.writerow(dict(sha256=sha,path=old['path'],results_directory=str(root)))
-                        stats['encoded_preference_removed_or_changed']+=bool(changed and op and op!=corrected['v5_preferred_display_candidate'])
+                        stats['encoded_preference_removed_or_changed']+=bool(changed and op and op!=before['v5_preferred_display_candidate'])
                         stats['path_only_candidates']+=('v52_path_only_candidate' in new_flags)
                         stats['path_disagreements']+=('v52_path_display_disagreement' in new_flags)
                         stats['path_agrees_with_preference']+=('v52_path_supports_preference' in new_flags)
@@ -2727,10 +2836,14 @@ def reassess_main(argv):
                         statuses[new['v5_status']]+=1;trans[(old['v5_status'],new['v5_status'])]+=1
                         if changed or paths:
                             evidence={d:sorted([list(x) for x in ps]) for d,ps in sorted(paths.items())}
-                            aw.writerow(dict(sha256=sha,path=old['path'],old_preferred=op,corrected_preferred=corrected['v5_preferred_display_candidate'],new_preferred=np,old_candidates=old['v5_display_candidates'],new_candidates=new['v5_display_candidates'],old_status=old['v5_status'],new_status=new['v5_status'],encoded_path_corrected=str(changed).lower(),path_evidence=v5.dump(evidence),new_flags=new['v5_flags']))
+                            aw.writerow(dict(sha256=sha,path=old['path'],old_preferred=op,corrected_preferred=corrected['v5_preferred_display_candidate'],new_preferred=np,old_candidates=old['v5_display_candidates'],new_candidates=new['v5_display_candidates'],old_status=old['v5_status'],new_status=new['v5_status'],encoded_path_corrected=str(changed).lower(),path_evidence=v5.dump(evidence),new_flags=new['v5_flags'],corrected_evidence_tier=corrected['v5_evidence_tier'],conservative_preferred=cp,conflict_strength=reason))
                         if stats['rows']%50000==0: print(f'Reinterpreted {stats["rows"]:,}/{len(hashes):,}',flush=True)
         if seen!=hashes:raise ValueError(f'Missing {len(hashes-seen):,} catalogue hashes')
-        report=dict(analysis_revision='V5.2',**stats,path_source_counts=path_stats,preferred_counts=dict(prefs),statuses=dict(statuses),transitions=[{'from':x,'to':y,'count':n} for (x,y),n in sorted(trans.items())],catalogue_manifest_sha256=sha_file(a.repo/'data/manifest.json'),output_sha256=sha_file(stage/'resolution-v5.2.csv.gz'))
+        if a.advanced_followup and (used_followups!=set(followups) or stats['advanced_not_available_after_correction']):
+            raise ValueError('Follow-up hash set must exactly cover all outstanding advanced scans')
+        report=dict(analysis_revision=revision,path_policy=a.path_policy,**stats,conflict_strength_counts=dict(conflicts),conflict_evidence_tiers=dict(conflict_tiers),path_source_counts=path_stats,preferred_counts=dict(prefs),statuses=dict(statuses),transitions=[{'from':x,'to':y,'count':n} for (x,y),n in sorted(trans.items())],catalogue_manifest_sha256=sha_file(a.repo/'data/manifest.json'),output_sha256=sha_file(stage/output_name))
+        if a.advanced_followup:
+            report.update(advanced_followup_sha256=sha_file(a.advanced_followup/'advanced.csv'), scanner_version=VERSION)
         (stage/'summary.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         stage.rename(target)
     print(json.dumps(report,indent=2));print('Saved:',target)
