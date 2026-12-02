@@ -35,6 +35,7 @@ The supplementary [J2ME Screen Resolution Metadata v1 release](https://github.co
 
 Prerequisites:
 - download the original `JARchive_v11.7z`, `JARchiveLite_v11.7z`, and `96x65pixels_j2me_mini.zip` from the ["New" J2ME Software Archive](https://archive.org/details/96x65pixels_j2me) and the [96x65pixels J2ME Mini collection](https://archive.org/details/96x65pixels_j2me_mini), respectively and put them in `~/Downloads`
+- the original Lite archive is now hosted at [`old_backup/JARchiveLite_v3.7z`](https://archive.org/download/96x65pixels_j2me/old_backup/JARchiveLite_v3.7z); save or rename it locally as `JARchiveLite_v11.7z` for the rebuild tools.
 - have a recent Python build as well as 7zip installed (`sudo apt install python3 7zip`)
 - have this repository cloned onto your local machine
 

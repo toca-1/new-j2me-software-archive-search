@@ -59,6 +59,13 @@ test('archive paths are encoded as ONE URL member, including slashes and symbols
     'Games%2FJo%C3%A3o%20%26%20friends%20%28v1%29%21%20%23%25.jar');
 });
 
+test('renamed Lite archive keeps its directory and encodes the whole member', () => {
+  const {run} = loadApp();
+  assert.equal(run("urlFor(0, 'Games/João & friends (v1)! #%.jar')"),
+    'https://archive.org/download/96x65pixels_j2me/old_backup/JARchiveLite_v3.7z/' +
+    'Games%2FJo%C3%A3o%20%26%20friends%20%28v1%29%21%20%23%25.jar');
+});
+
 test('gram intersection selects only relevant name shards', () => {
   const {run} = loadApp();
   run("NAME_INDEX = nameIndexConfig({names_chunks: 4, names_grams: 'names-v2/grams.json.gz'})");

@@ -28,6 +28,8 @@ STORAGE_SERVER_RE = re.compile(r"ia\d{4,8}\.us\.archive\.org\Z", re.I)
 ITEM = "96x65pixels_j2me"
 DEFAULT_BASE_URL = f"https://archive.org/download/{ITEM}"
 ARCHIVE_NAMES = ("JARchiveLite_v11.7z", "JARchive_v11.7z")
+# Preserve the historical retrieval manifest/cache identifiers; only IA URLs change.
+IA_ARCHIVE_PATHS = {ARCHIVE_NAMES[0]: "old_backup/JARchiveLite_v3.7z"}
 DEFAULT_INDEX_URL = "https://toca-1.github.io/new-j2me-software-archive-search/retrieval/v1"
 MINI_ITEM = "96x65pixels_j2me_mini"
 MINI_BASE_URL = f"https://archive.org/download/{MINI_ITEM}/"
@@ -319,6 +321,9 @@ def discover_routes(base_url: str, metadata: dict | None, use_direct: bool = Tru
                         and host not in [r["name"] for r in result]):
                     result.append({"name": host, "base": f"https://{host}{directory}"})
     result.append({"name": "archive.org (redirect)", "base": base_url.rstrip("/")})
+    if base_url.rstrip("/") == DEFAULT_BASE_URL:
+        for route in result:
+            route["ia_layout"] = True
     return result
 
 
@@ -398,7 +403,10 @@ def fetch_range(routes: list[dict], *, start: int, count: int, archive_bytes: in
                 raise RetrievalError("No successful HTTP range within the stall/time limit for range "
                                      f"{start:,}-{start+count-1:,}: " + "; ".join(last_errors))
             timeout = min(remaining, request_timeout)
-            url = route["base"] + "/" + urllib.parse.quote(route["archive_name"])
+            archive_name = route["archive_name"]
+            if route.get("ia_layout"):
+                archive_name = IA_ARCHIVE_PATHS.get(archive_name, archive_name)
+            url = route["base"] + "/" + urllib.parse.quote(archive_name, safe="/")
             try:
                 data = curl_range(url, start=start, count=count,
                                   archive_bytes=archive_bytes, timeout_seconds=timeout,

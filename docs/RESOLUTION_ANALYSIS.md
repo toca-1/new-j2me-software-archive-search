@@ -17,7 +17,7 @@ Move any existing `data/resolution/` outside the repository first and retain it 
 
 ## Reproduce the analysis from JARs
 
-Obtain and extract `JARchive_v11.7z`, `JARchiveLite_v11.7z` and `96x65pixels_j2me_mini.zip` from the collections listed in [SOURCES.md](SOURCES.md). For a new scan:
+Obtain and extract `JARchive_v11.7z`, `JARchiveLite_v11.7z` and `96x65pixels_j2me_mini.zip` from the collections listed in [SOURCES.md](SOURCES.md). The original Lite archive is now hosted at [`old_backup/JARchiveLite_v3.7z`](https://archive.org/download/96x65pixels_j2me/old_backup/JARchiveLite_v3.7z). For a new scan:
 
 ```sh
 python3 tools/scan_resolutions.py /PATH/TO/JARS \
