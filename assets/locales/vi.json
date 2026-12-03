@@ -136,6 +136,7 @@
   "pageLoadError": "Không thể tải trang này. Vui lòng thử lại.",
   "searchOperatorInvalid": "Toán tử @ không hợp lệ. Xem {help} để biết cú pháp (hoặc đặt trong dấu ngoặc kép để tìm nguyên văn).",
   "searchHelpOperatorsIntro": "Bạn có thể lọc siêu dữ liệu bằng toán tử @ sau một từ khóa tìm kiếm thông thường (ít nhất 2 ký tự trong lần tìm kiếm đầu):",
+  "searchHelpFilename": "Dùng @filename để tìm đoạn văn bản ở bất kỳ vị trí nào trong tên tệp gốc đã biết:",
   "searchHelpMissingMetadata": "(thiếu siêu dữ liệu)",
   "resolutionLabel": "Độ phân giải",
   "resolutionAmbiguous": "Không rõ ràng",

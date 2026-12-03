@@ -136,6 +136,7 @@
   "pageLoadError": "Bu sayfa yüklenemedi. Tekrar deneyin.",
   "searchOperatorInvalid": "Geçersiz @ işleci. Sözdizimi için {help} bölümüne bakın (veya düz metin olarak aramak için tırnak kullanın).",
   "searchHelpOperatorsIntro": "Normal bir arama teriminden sonra @ işleçleriyle meta verileri filtreleyebilirsiniz (ilk aramada en az 2 karakter):",
+  "searchHelpFilename": "Bilinen özgün bir dosya adının herhangi bir yerinde metin aramak için @filename kullanın:",
   "searchHelpMissingMetadata": "(eksik meta veri)",
   "resolutionLabel": "Çözünürlük",
   "resolutionAmbiguous": "Belirsiz",

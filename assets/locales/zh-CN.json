@@ -139,6 +139,7 @@
   "pageLoadError": "无法加载此页，请重试。",
   "searchOperatorInvalid": "无效的 @ 运算符。请参阅{help}了解语法（或用引号包裹以按字面搜索）。",
   "searchHelpOperatorsIntro": "在普通搜索词后，可以使用 @ 运算符筛选元数据（首次搜索至少需要 2 个字符）：",
+  "searchHelpFilename": "使用 @filename 搜索已知原始文件名中的任意片段：",
   "searchHelpMissingMetadata": "（缺少元数据）",
   "resolutionLabel": "分辨率",
   "resolutionAmbiguous": "存在多个候选项",

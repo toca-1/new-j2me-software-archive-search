@@ -141,6 +141,7 @@
   "pageLoadError": "Nie udało się wczytać tej strony. Spróbuj ponownie.",
   "searchOperatorInvalid": "Nieprawidłowy operator @. Sprawdź składnię w sekcji {help} (lub użyj cudzysłowów, aby wyszukać go dosłownie).",
   "searchHelpOperatorsIntro": "Możesz filtrować metadane operatorami @ po zwykłym haśle wyszukiwania (co najmniej 2 znaki w pierwszym wyszukiwaniu):",
+  "searchHelpFilename": "Użyj @filename, aby znaleźć tekst w dowolnym miejscu znanej oryginalnej nazwy pliku:",
   "searchHelpMissingMetadata": "(brak metadanych)",
   "resolutionLabel": "Rozdzielczość",
   "resolutionAmbiguous": "Niejednoznaczna",

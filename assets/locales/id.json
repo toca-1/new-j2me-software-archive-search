@@ -139,6 +139,7 @@
   "pageLoadError": "Halaman tidak dapat dimuat. Coba lagi.",
   "searchOperatorInvalid": "Operator @ tidak valid. Lihat {help} untuk sintaksnya (atau gunakan tanda kutip untuk pencarian literal).",
   "searchHelpOperatorsIntro": "Anda dapat memfilter metadata dengan operator @ setelah istilah pencarian biasa (minimal 2 karakter pada pencarian awal):",
+  "searchHelpFilename": "Gunakan @filename untuk mencari teks di bagian mana pun dari nama file asli yang diketahui:",
   "searchHelpMissingMetadata": "(metadata tidak tersedia)",
   "resolutionLabel": "Resolusi",
   "resolutionAmbiguous": "Ambigu",

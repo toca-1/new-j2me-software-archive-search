@@ -139,6 +139,7 @@
   "pageLoadError": "Deze pagina kon niet worden geladen. Probeer het opnieuw.",
   "searchOperatorInvalid": "Ongeldige @-operator. Bekijk {help} voor de syntaxis (of zet de operator tussen aanhalingstekens om letterlijk te zoeken).",
   "searchHelpOperatorsIntro": "Je kunt metadata filteren met @-operatoren na een gewone zoekterm (minimaal 2 tekens bij de eerste zoekopdracht):",
+  "searchHelpFilename": "Gebruik @filename om tekst te zoeken op elke plek in een bekende oorspronkelijke bestandsnaam:",
   "searchHelpMissingMetadata": "(ontbrekende metadata)",
   "resolutionLabel": "Resolutie",
   "resolutionAmbiguous": "Dubbelzinnig",

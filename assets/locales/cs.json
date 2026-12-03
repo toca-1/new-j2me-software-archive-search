@@ -140,6 +140,7 @@
   "pageLoadError": "Tuto stránku se nepodařilo načíst. Zkuste to znovu.",
   "searchOperatorInvalid": "Neplatný operátor @. Správnou syntaxi najdete v sekci {help} (nebo jej uzavřete do uvozovek pro doslovné hledání).",
   "searchHelpOperatorsIntro": "Metadata můžete filtrovat pomocí operátorů @ za běžným hledaným výrazem (při prvním hledání alespoň 2 znaky):",
+  "searchHelpFilename": "Pomocí @filename najdete text kdekoli ve známém původním názvu souboru:",
   "searchHelpMissingMetadata": "(chybějící metadata)",
   "resolutionLabel": "Rozlišení",
   "resolutionAmbiguous": "Nejednoznačné",

@@ -139,6 +139,7 @@
   "pageLoadError": "Impossibile caricare questa pagina. Riprova.",
   "searchOperatorInvalid": "Operatore @ non valido. Consulta {help} per la sintassi (oppure usa le virgolette per cercarlo letteralmente).",
   "searchHelpOperatorsIntro": "Puoi filtrare i metadati con gli operatori @ dopo un normale termine di ricerca (almeno 2 caratteri nella ricerca iniziale):",
+  "searchHelpFilename": "Usa @filename per cercare testo in qualsiasi parte di un nome di file originale conosciuto:",
   "searchHelpMissingMetadata": "(metadati mancanti)",
   "resolutionLabel": "Risoluzione",
   "resolutionAmbiguous": "Ambigua",

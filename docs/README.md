@@ -9,7 +9,7 @@ This independent index covers [TwoSpacesSG's "New J2ME Software Archive"](https:
 There are two main search modes:
 1. **Text search**
 
-Case-insensitive text search of original filenames, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operators like `@version=x.y` or screen-resolution filters (`@resolution=240x320`, `@width=240`, `@height=320`). See [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) and [resolution methodology](RESOLUTION_ANALYSIS.md) for details and a list of all commands.
+Case-insensitive text search of archive member names, MIDlet names, and vendors, as well as search-within-results refinement and sorting by title or file size. This supports multiple search terms, `"exact phrases"`, `-term` exclusions, as well as metadata operators like screen-resolution filters (`@resolution=240x320`, `@width=240`, `@height=320`), version filters (`@version=x.y`), and original filename searches (`@filename="GAME-NAME.jar"`). See [Search help](https://toca-1.github.io/new-j2me-software-archive-search/html/search-help.html) and [resolution methodology](RESOLUTION_ANALYSIS.md) for details and a list of all commands.
 
 2. **Hash search**
 
@@ -58,6 +58,15 @@ PREVIEW="$HOME/j2me-independent-rebuild/independent-output/website-preview"
 ```
 
 The builder matches the released hypotheses to the rebuilt catalogue by SHA-256 and creates `data/resolution/` for the preview's own core manifest and record order. To serve the rebuilt preview, run `cd "$PREVIEW" && python3 -m http.server 8001` and open <http://localhost:8001/>. To preview the checked-in website instead, run `python3 -m http.server 8000` from the repository root and open <http://localhost:8000/>.
+
+### Rebuild the original filename index
+
+The published detail shards contain up to two historical locations for each collection entry. The checked-in filename index covers those locations. If you have the unabridged enriched details, pass them to the builder to include the rest. Point `--out` at a new directory, then put the generated directory at `data/original-filenames/` in the matching site.
+
+```sh
+python3 tools/build_filename_index.py --data data --out ./original-filenames-new \
+  --details /path/to/jarchive-enriched-details.jsonl.gz
+```
 
 ## Downloads, third-party content, and licensing
 

@@ -146,9 +146,12 @@ async function fetchIndexWithRetry(path) {
   // Always revalidate the manifest. Other index assets use a revisioned URL;
   // the browser can reuse them until the host's ordinary cache expiry. An
   // initial shard request without a revision retains the safe revalidation.
-  const versioned = path !== 'manifest.json' && path !== 'resolution/manifest.json' && indexCacheRevision !== null;
+  const versioned = !['manifest.json', 'resolution/manifest.json', 'original-filenames/manifest.json'].includes(path) &&
+    indexCacheRevision !== null;
   const revision = path.startsWith('resolution/') && resolutionRevision
-    ? `${indexCacheRevision}-${resolutionRevision}` : indexCacheRevision;
+    ? `${indexCacheRevision}-${resolutionRevision}`
+    : path.startsWith('original-filenames/') && filenameRevision
+      ? `${indexCacheRevision}-${filenameRevision}` : indexCacheRevision;
   const url = ROOT + path + (versioned ? `?v=${revision}` : '');
   const cache = versioned ? 'default' : 'no-cache';
   for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
@@ -312,8 +315,8 @@ async function resolutionQueryBitmap(filters) {
   }
   return bits;
 }
-function withoutResolutionFilters(parsed) {
-  return {...parsed, filters: parsed.filters.filter(f => !isResolutionFilter(f))};
+function metadataQuery(parsed) {
+  return {...parsed, filters: parsed.filters.filter(f => !isResolutionFilter(f) && f.field !== 'filename')};
 }
 async function resolutionById(id) {
   const chunk = Math.floor(id / manifest.record_chunk);
@@ -410,11 +413,11 @@ async function gramMap() {
   if (!searchGramPromise) searchGramPromise = readGzipJson(NAME_INDEX.grams).catch(e => { searchGramPromise = null; throw e; });
   return searchGramPromise;
 }
-function candidateNameShards(query, maps) {
+function candidateNameShards(query, maps, chunks = NAME_INDEX.chunks) {
   const chars = Array.from(query);
-  const length = chars.length >= 3 ? 3 : 2;
+  const length = Math.min(chars.length, 3);
   const grams = maps[String(length)];
-  let bits = (1n << BigInt(NAME_INDEX.chunks)) - 1n;
+  let bits = (1n << BigInt(chunks)) - 1n;
   for (let i = 0; i <= chars.length - length; i++) {
     const value = grams[chars.slice(i, i + length).join('')];
     if (!value) return [];
@@ -422,7 +425,7 @@ function candidateNameShards(query, maps) {
     if (bits === 0n) return [];
   }
   const shards = [];
-  for (let i = 0; i < NAME_INDEX.chunks; i++)
+  for (let i = 0; i < chunks; i++)
     if (bits & (1n << BigInt(i))) shards.push(i);
   return shards;
 }
@@ -504,6 +507,56 @@ async function searchNames(query, current) {
     summaryShards: [...summaryShardsForMatches]});
   while (recentNameSearches.size > MAX_RECENT_NAME_SEARCHES)
     recentNameSearches.delete(recentNameSearches.keys().next().value);
+  return matches;
+}
+// Historical source basenames have their own index and are only loaded for
+// explicit filename queries, including searches within existing results.
+const FILENAME_DIR = 'original-filenames';
+const filenameCatalogCache = new Map(), filenameShardsCache = new Map();
+const filenameQueriesCache = new Map();
+let filenameRevision = null;
+async function filenameCatalog() {
+  const info = await readJson(`${FILENAME_DIR}/manifest.json`);
+  const coreRevision = typeof crypto !== 'undefined' && crypto.subtle
+    ? info.core_sha256 : info.core_fnv1a;
+  if (info.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(info.revision) ||
+      !/^(?:[a-f0-9]{8}|[a-f0-9]{64})$/.test(coreRevision) ||
+      indexCacheRevision !== `${DEPLOYMENT_REVISION}-${coreRevision}` ||
+      !Number.isSafeInteger(info.chunks) || info.chunks < 1 || info.chunks > 999 ||
+      info.unique_files !== manifest.unique_files)
+    throw new Error(t('schemaMismatch'));
+  filenameRevision = info.revision;
+  const grams = await readGzipJson(`${FILENAME_DIR}/grams.json.gz`);
+  return {chunks: info.chunks, grams};
+}
+async function filenameQueryIds(filters, current) {
+  let matches = null;
+  for (const value of new Set(filters.filter(f => f.field === 'filename').map(f => f.value))) {
+    status(t('loadingIndex'));
+    const {chunks, grams} = await memoized(filenameCatalogCache, 'catalog', filenameCatalog, 1);
+    if (current !== generation) return null;
+    const ids = await memoized(filenameQueriesCache, value, async () => {
+      const candidates = candidateNameShards(value, grams, chunks);
+      const found = new Set();
+      let next = 0, completed = 0;
+      const worker = async () => {
+        while (next < candidates.length) {
+          const shard = String(candidates[next++]).padStart(3, '0');
+          const rows = await memoized(filenameShardsCache, shard,
+            () => readGzipJson(`${FILENAME_DIR}/${shard}.json.gz`), MAX_CACHED_SEARCH_SHARDS);
+          for (const [label, id] of rows) if (label.includes(value)) found.add(id);
+          if (current === generation)
+            status(t('searchingNames', {done: fmt(++completed), total: fmt(candidates.length)}));
+        }
+      };
+      await Promise.all(Array.from({length: Math.min(WORKERS, candidates.length)}, worker));
+      // Fetches complete out of order. Keep standalone results stable by ID.
+      return new Set([...found].sort((a, b) => a - b));
+    }, MAX_RECENT_NAME_SEARCHES);
+    if (current !== generation) return null;
+    matches = matches === null ? ids : new Set([...matches].filter(id => ids.has(id)));
+    if (!matches.size) break;
+  }
   return matches;
 }
 function copyButton(value, label = t('copy')) {
@@ -1298,21 +1351,24 @@ async function prepareResultSummaries(state, current) {
 // Never silently treat malformed @ tokens as regular search terms.
 function parseSearchQuery(query) {
   const included = [], excluded = [], filters = [];
-  const tokens = query.match(/(?:[^\s"]|"[^"]*")+/g) || [];
-  for (const token of tokens) {
+  for (const tokenMatch of query.matchAll(/(?:[^\s"]|"[^"]*")+/g)) {
+    const [token] = tokenMatch;
     const negative = token.startsWith('-') && token.length > 1;
     const raw = negative ? token.slice(1) : token;
     const quoted = raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2;
     if (!quoted && raw.startsWith('@')) {
       if (negative) return {included, excluded, filters, error: true};
-      const match = /^@(version|vendor|midp|cldc|size|resolution|width|height)(>=|<=|=|>|<)(.+)$/i.exec(raw);
+      const match = /^@(version|vendor|midp|cldc|size|resolution|width|height|filename)(>=|<=|=|>|<)(.+)$/i.exec(raw);
       if (!match) return {included, excluded, filters, error: true};
       const field = match[1].toLowerCase(), operator = match[2];
       let value = match[3];
+      if (field === 'filename' && (query[tokenMatch.index + token.length] === '"' ||
+          (value.includes('"') && !/^"[^"]*"$/.test(value))))
+        return {included, excluded, filters, error: true};
       if (value.startsWith('"') && value.endsWith('"') && value.length >= 2)
         value = value.slice(1, -1);
       else if (value.includes('"')) return {included, excluded, filters, error: true};
-      value = value.trim().toLowerCase();
+      value = (field === 'filename' ? value : value.trim()).toLowerCase();
       if (!value || (!['size', 'width', 'height'].includes(field) && operator !== '='))
         return {included, excluded, filters, error: true};
       if (field === 'size') {
@@ -1395,12 +1451,15 @@ async function applyResultTools() {
     if (parsed.error) throw new Error(t('searchOperatorInvalid', {help: t('searchHelpLink')}));
     const bits = await resolutionQueryBitmap(parsed.filters.filter(isResolutionFilter));
     if (current !== generation || originalResults !== state) return;
-    const metadata = withoutResolutionFilters(parsed);
-    if (metadata.included.length || metadata.excluded.length || metadata.filters.length || order !== 'default')
+    const filenames = await filenameQueryIds(parsed.filters, current);
+    if (current !== generation || originalResults !== state) return;
+    const metadata = metadataQuery(parsed);
+    const ids = bits || filenames ? state.ids.filter(id =>
+      (!bits || hasResolution(bits, id)) && (!filenames || filenames.has(id))) : state.ids;
+    if (ids.length && (metadata.included.length || metadata.excluded.length || metadata.filters.length || order !== 'default'))
       await prepareResultSummaries(state, current);
     if (current !== generation || originalResults !== state) return;
-    const candidates = bits ? {...state, ids: state.ids.filter(id => hasResolution(bits, id))} : state;
-    active = selectResultIds(candidates, query, order, metadata);
+    active = selectResultIds({...state, ids}, query, order, metadata);
     appliedRefinement = query;
     $('refine-query').value = query;
     currentPage = 1; resultViewVersion++; pageRequestId++;
@@ -1708,7 +1767,7 @@ async function runSearch() {
   const term = rawTerm;
   const textTerms = searchMode === 'name' ? parseSearchQuery(rawTerm) : null;
   const resolutionFilters = textTerms?.filters.filter(isResolutionFilter) || [];
-  const hasResolutionQuery = resolutionFilters.length > 0;
+  const hasIndexedFilter = resolutionFilters.length > 0 || textTerms?.filters.some(f => f.field === 'filename');
   // Use an included word/phrase to shortlist names, then check all metadata
   // for the remaining words and exclusions. A whole-index negative-only scan
   // would force hundreds of thousands of records to be downloaded.
@@ -1723,8 +1782,8 @@ async function runSearch() {
   const hashType = searchMode === 'name' ? null : detectHashType(term);
   const invalid = searchMode === 'name'
     ? (textTerms.error ? operatorErrorText() :
-       !hasResolutionQuery && !textTerms.included.length ? t('searchHelpRequiresPositive') :
-       !hasResolutionQuery && !anchor ? t('enterName') : null)
+       !hasIndexedFilter && !textTerms.included.length ? t('searchHelpRequiresPositive') :
+       !hasIndexedFilter && !anchor ? t('enterName') : null)
     : (!hashType ? t('enterAnyHash') : null);
   if (invalid) {
     status(t('searchError'));
@@ -1743,10 +1802,13 @@ async function runSearch() {
       // refinement, pagination or CSV export. The cached name search stays intact.
       const bits = await resolutionQueryBitmap(resolutionFilters);
       if (current !== generation) return;
-      ids = anchor ? await searchNames(anchor, current) : resolutionIds(bits);
+      const filenames = await filenameQueryIds(textTerms.filters, current);
       if (current !== generation) return;
-      if (bits && anchor) ids = ids.filter(id => hasResolution(bits, id));
-      const metadata = withoutResolutionFilters(textTerms);
+      ids = anchor ? await searchNames(anchor, current) : filenames ? [...filenames] : resolutionIds(bits);
+      if (current !== generation) return;
+      if (bits && (anchor || filenames)) ids = ids.filter(id => hasResolution(bits, id));
+      if (filenames && anchor) ids = ids.filter(id => filenames.has(id));
+      const metadata = metadataQuery(textTerms);
       if (ids.length && (metadata.included.length > (anchor ? 1 : 0) || metadata.excluded.length || metadata.filters.length)) {
         // Filter with exactly the same metadata rules as Search within results,
         // so 'prince -persia' agrees with searching 'prince' then refining.

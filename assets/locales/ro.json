@@ -140,6 +140,7 @@
   "pageLoadError": "Pagina nu a putut fi încărcată. Încearcă din nou.",
   "searchOperatorInvalid": "Operator @ invalid. Consultă {help} pentru sintaxă (sau pune-l între ghilimele pentru căutare literală).",
   "searchHelpOperatorsIntro": "Poți filtra metadatele cu operatori @ după un termen de căutare obișnuit (cel puțin 2 caractere la prima căutare):",
+  "searchHelpFilename": "Folosește @filename pentru a căuta text oriunde într-un nume original de fișier cunoscut:",
   "searchHelpMissingMetadata": "(metadate lipsă)",
   "resolutionLabel": "Rezoluție",
   "resolutionAmbiguous": "Ambiguă",

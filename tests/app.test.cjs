@@ -477,6 +477,56 @@ test('Search Help documents the supported @ operators including inclusive numeri
   assert.ok(!markup.includes('data-i18n="searchHelpRequiresPositive"'));
 });
 
+test('@filename uses the original-basename index for standalone searches and refinement', async () => {
+  const {run, context} = loadApp();
+  const {nodes} = startupTestDom(context);
+  for (const id of ['result-tools', 'refine-query', 'result-sort', 'export-status', 'export-csv'])
+    nodes.set(id, {value: ''});
+  nodes.get('result-sort').value = 'default';
+  nodes.get('search-form').querySelector = () => ({disabled: false});
+  run(`manifest = {unique_files: 10, record_chunk: 4};
+       indexCacheRevision = DEPLOYMENT_REVISION + '-12345678';
+       const reads = [];
+       readJson = async path => {
+         reads.push(path);
+         return {schema_version: 1, chunks: 2, unique_files: 10,
+           core_fnv1a: '12345678', revision: 'a'.repeat(64)};
+       };
+       readGzipJson = async path => {
+         reads.push(path);
+         if (path.endsWith('grams.json.gz'))
+           return {'1': {'™': '3'}, '2': {}, '3': {
+             'rus': '3', 'ush': '3', 'sh™': '3', 'h™.': '3', '™.j': '3', '.ja': '3', 'jar': '3',
+             'gl_': '3', 'l_e': '3', '_en': '3'
+           }};
+         return path.endsWith('000.json.gz')
+           ? [['diamond rush™.jar', 7], ['diamond rush™.jar', 2]]
+           : [['diamond rush™.jar', 7], ['other™.jar', 1]];
+       };
+       searchNames = async value => value === 'diamond' ? [7, 9, 2] : [];
+       renderPage = async () => {};`);
+  const activeIds = () => Array.from(run('active'));
+  const search = async value => {
+    nodes.get('query').value = value;
+    await run('runSearch()');
+    return activeIds();
+  };
+  assert.deepEqual(await search('"rush™.jar"'), []);
+  assert.equal(run('reads.length'), 0, 'Ordinary Text must not download original filenames');
+  assert.deepEqual(await search('@filename="RUSH™.JAR"'), [2, 7], 'Match substrings, ignoring case');
+  assert.deepEqual(await search('@filename="GL_EN"'), [], 'Gram candidates still need a basename match');
+  assert.deepEqual(await search('@filename="™"'), [1, 2, 7], 'Support single-character queries');
+  assert.deepEqual(await search('diamond @filename="rush™.jar"'), [7, 2], 'Keep Text ranking');
+  assert.deepEqual(await search('diamond'), [7, 9, 2]);
+  nodes.get('refine-query').value = '@filename="rush™.jar"';
+  await run('applyResultTools()');
+  assert.deepEqual(activeIds(), [7, 2]);
+  for (const input of ['@filename=""', '@filename>"demo"', '@filename="demo', '@filename=demo"']) {
+    context.filenameInput = input;
+    assert.equal(run('parseSearchQuery(filenameInput).error'), true, input);
+  }
+});
+
 test('main search applies operators after name anchoring and blocks operator-only scans', async () => {
   const {run, context} = loadApp();
   const {nodes} = startupTestDom(context);
