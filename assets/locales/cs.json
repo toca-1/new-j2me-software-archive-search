@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Původní zdrojová umístění ({count})",
+  "originalLocationsHeading": "Původní zdrojová umístění",
   "showingLocations": "Zobrazeno {shown} z {total} zdrojových umístění. Úplná metadata jsou zachována v informačních souborech zdrojového archivu.",
   "helpToggle": "Přímé stažení nefunguje?",
   "copyCommand": "Kopírovat příkaz ke stažení:",

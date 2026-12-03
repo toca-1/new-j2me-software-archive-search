@@ -579,34 +579,58 @@ function infoField(parent, title, value) {
   item.append(elem('span', title), elem('strong', value));
   parent.append(item);
 }
+function appendManifestFields(section, raw) {
+  const fields = elem('dl', undefined, 'manifest-grid');
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === 'paths') continue;
+    fields.append(elem('dt', key), elem('dd', value));
+  }
+  section.append(fields);
+}
+function appendOriginalPaths(section, paths, allPathCount) {
+  if (paths.length) {
+    const list = elem('div', undefined, 'original-paths');
+    for (const path of paths) {
+      const row = elem('div', undefined, 'original-path');
+      row.append(elem('code', path), copyButton(path));
+      list.append(row);
+    }
+    section.append(list);
+  }
+  if (allPathCount > paths.length)
+    section.append(elem('p', t('showingLocations', {shown: fmt(paths.length), total: fmt(allPathCount)}), 'small'));
+}
 function showDetails(target, detailRows, resolution) {
   target.replaceChildren();
   appendResolutionDetails(target, resolution);
   if (!detailRows || !detailRows.length) {
     target.append(elem('p', t('noDetails'))); return;
   }
-  for (const [collection, raw, paths, allPathCount] of detailRows) {
+  const lite = detailRows.find(row => row[0] === 0);
+  const full = detailRows.find(row => row[0] === 1);
+  // Older shards still carry both copies of a shared manifest.
+  const shared = lite && full && (full[1] === null ||
+    (Object.keys(lite[1]).length === Object.keys(full[1]).length &&
+     Object.entries(lite[1]).every(([key, value]) => Object.hasOwn(full[1], key) && full[1][key] === value)));
+  if (shared) {
     const section = elem('section', undefined, 'detail-group');
-    section.append(elem('h4', collection === 0 ? t('manifestLite') : collection === 1 ? t('manifestFull') : '96x65pixels mini manifest'));
-    const fields = elem('dl', undefined, 'manifest-grid');
-    for (const [key, value] of Object.entries(raw)) {
-      if (key === 'paths') continue;
-      fields.append(elem('dt', key), elem('dd', value));
+    appendManifestFields(section, lite[1]);
+    section.append(elem('h4', t('originalLocationsHeading'), 'source-locations-heading'));
+    for (const [collection, , paths, count] of [lite, full]) {
+      const name = collection === 0 ? 'JARchiveLite' : 'JARchive Full';
+      section.append(elem('h5', `${name} (${fmt(count)})`));
+      appendOriginalPaths(section, paths, count);
     }
-    section.append(fields);
-    const h = elem('h5', t('originalLocations', {count: fmt(allPathCount)}));
-    section.append(h);
-    if (paths.length) {
-      const list = elem('div', undefined, 'original-paths');
-      for (const p of paths) {
-        const row = elem('div', undefined, 'original-path');
-        row.append(elem('code', p), copyButton(p));
-        list.append(row);
-      }
-      section.append(list);
-    }
-    if (allPathCount > paths.length)
-      section.append(elem('p', t('showingLocations', {shown: fmt(paths.length), total: fmt(allPathCount)}), 'small'));
+    target.append(section);
+  }
+  for (const [collection, raw, paths, count] of detailRows) {
+    if (shared && (collection === 0 || collection === 1)) continue;
+    const section = elem('section', undefined, 'detail-group');
+    if (detailRows.length > 1)
+      section.append(elem('h4', collection === 0 ? t('manifestLite') : collection === 1 ? t('manifestFull') : '96x65pixels mini manifest'));
+    appendManifestFields(section, raw);
+    section.append(elem('h5', t('originalLocations', {count: fmt(count)})));
+    appendOriginalPaths(section, paths, count);
     target.append(section);
   }
 }

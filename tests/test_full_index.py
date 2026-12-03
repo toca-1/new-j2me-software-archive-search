@@ -146,6 +146,14 @@ class FullIndexTests(unittest.TestCase):
         with self.assertRaisesRegex(checker.FullIndexError, 'original path count'):
             self.check()
 
+    def test_shared_full_manifest_requires_a_lite_manifest(self):
+        path = self.data / 'details/0000.json.gz'
+        mutate_json(path, lambda data: data[0].append([1, None, ['Full/Sonic.jar'], 1]))
+        self.assertIn('Full index validation passed', self.check())
+        mutate_json(path, lambda data: data[0].pop(0))
+        with self.assertRaisesRegex(checker.FullIndexError, 'shared Full manifest has no Lite manifest'):
+            self.check()
+
     def test_detail_from_wrong_archive_fails(self):
         path = self.data / 'details/0001.json.gz'
         mutate_json(path, lambda data: data[0][0].__setitem__(0, 0))

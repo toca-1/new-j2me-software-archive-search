@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Lokasi sumber asal ({count})",
+  "originalLocationsHeading": "Lokasi sumber asal",
   "showingLocations": "Menunjukkan {shown} daripada {total} lokasi sumber. Metadata lengkap dikekalkan dalam fail maklumat arkib sumber.",
   "helpToggle": "Muat turun terus tidak berfungsi?",
   "copyCommand": "Salin arahan muat turun:",

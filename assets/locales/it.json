@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Percorsi di origine ({count})",
+  "originalLocationsHeading": "Percorsi di origine",
   "showingLocations": "Visualizzati {shown} percorsi su {total}. I metadati completi sono conservati nei file informativi dell’archivio di origine.",
   "helpToggle": "Il download diretto non funziona?",
   "copyCommand": "Copia il comando di download:",

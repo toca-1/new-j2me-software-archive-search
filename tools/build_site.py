@@ -122,6 +122,16 @@ def clean_manifest(manifest):
     return result
 
 
+def deduplicate_detail_manifests(rows):
+    """Use a null Full manifest to refer to the identical Lite manifest."""
+    lite = next((row for row in rows if row[0] == 0), None)
+    full = next((row for row in rows if row[0] == 1), None)
+    if lite is None or full is None or full[1] is None or lite[1] != full[1]:
+        return False
+    full[1] = None
+    return True
+
+
 def load_details(db, file, max_paths):
     db.execute('''CREATE TABLE details (
         sha256 TEXT NOT NULL, coll INTEGER NOT NULL, payload TEXT NOT NULL,
@@ -247,6 +257,7 @@ def populate_index(db, stage, *, record_chunk, name_shards, max_paths, counts, d
         if group is None:
             return
         record_batch.append(group)
+        deduplicate_detail_manifests(detail_rows)
         detail_batch.append(detail_rows)
         db.execute('INSERT INTO lookup VALUES (?,?,?)', (group[0], group[1], unique))
         mask = 0

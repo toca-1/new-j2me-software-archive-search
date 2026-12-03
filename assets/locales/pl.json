@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Oryginalne lokalizacje źródłowe ({count})",
+  "originalLocationsHeading": "Oryginalne lokalizacje źródłowe",
   "showingLocations": "Wyświetlono {shown} z {total} lokalizacji źródłowych. Pełne metadane znajdują się w plikach informacyjnych archiwum źródłowego.",
   "helpToggle": "Bezpośrednie pobieranie nie działa?",
   "copyCommand": "Kopiuj polecenie pobierania:",

@@ -32,6 +32,7 @@
   "manifestLite": "Маніфест JARchiveLite",
   "manifestFull": "Маніфест JARchive Full",
   "originalLocations": "Початкові розташування джерел ({count})",
+  "originalLocationsHeading": "Початкові розташування джерел",
   "showingLocations": "Показано {shown} з {total} розташувань джерел. Повні метадані збережено в інформаційних файлах початкового архіву.",
   "helpToggle": "Пряме завантаження не працює?",
   "copyCommand": "Копіювати команду завантаження:",

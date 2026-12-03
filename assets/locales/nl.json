@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite-manifest",
   "manifestFull": "JARchive Full-manifest",
   "originalLocations": "Oorspronkelijke bronlocaties ({count})",
+  "originalLocationsHeading": "Oorspronkelijke bronlocaties",
   "showingLocations": "{shown} van {total} bronlocaties getoond. De volledige metadata blijven bewaard in de informatiebestanden van het bronarchief.",
   "helpToggle": "Werkt direct downloaden niet?",
   "copyCommand": "Downloadopdracht kopiëren:",

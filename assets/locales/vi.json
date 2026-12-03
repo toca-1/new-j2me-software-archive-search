@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Vị trí nguồn ban đầu ({count})",
+  "originalLocationsHeading": "Vị trí nguồn ban đầu",
   "showingLocations": "Đang hiển thị {shown} trong số {total} vị trí nguồn. Siêu dữ liệu đầy đủ được giữ trong các tệp thông tin của kho lưu trữ nguồn.",
   "helpToggle": "Không tải trực tiếp được?",
   "copyCommand": "Sao chép lệnh tải xuống:",

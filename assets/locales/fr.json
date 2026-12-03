@@ -32,6 +32,7 @@
   "manifestLite": "Manifeste JARchiveLite",
   "manifestFull": "Manifeste JARchive Full",
   "originalLocations": "Emplacements d’origine ({count})",
+  "originalLocationsHeading": "Emplacements d’origine",
   "showingLocations": "Affichage de {shown} emplacements sur {total}. Les métadonnées complètes restent dans les fichiers d’information des archives sources.",
   "helpToggle": "Le téléchargement direct ne fonctionne pas ?",
   "copyCommand": "Copier la commande de téléchargement :",

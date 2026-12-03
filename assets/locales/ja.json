@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite マニフェスト",
   "manifestFull": "JARchive Full マニフェスト",
   "originalLocations": "元のソースの保存場所（{count}）",
+  "originalLocationsHeading": "元のソースの保存場所",
   "showingLocations": "{total} 件のソースの保存場所のうち {shown} 件を表示しています。完全なメタデータは元のアーカイブの情報ファイルに保持されています。",
   "helpToggle": "直接ダウンロードできませんか？",
   "copyCommand": "ダウンロードコマンドをコピー：",

@@ -120,6 +120,8 @@ def validate_record(record, record_id):
 
 def validate_detail_rows(rows, record_id, collections):
     require(isinstance(rows, list), f'details for record ID {record_id}: expected list')
+    has_lite_manifest = False
+    full_reuses_lite = False
     for index, row in enumerate(rows):
         where = f'details for record ID {record_id}, entry {index}'
         require(isinstance(row, list) and len(row) == 4,
@@ -127,12 +129,18 @@ def validate_detail_rows(rows, record_id, collections):
         collection, fields, paths, path_count = row
         require(type(collection) is int and collection in collections,
                 f'{where}: collection not present among the record sources')
-        require(isinstance(fields, dict) and all(isinstance(k, str) for k in fields),
-                f'{where}: invalid manifest field object')
+        if collection == 1 and fields is None:
+            full_reuses_lite = True
+        else:
+            require(isinstance(fields, dict) and all(isinstance(k, str) for k in fields),
+                    f'{where}: invalid manifest field object')
+            has_lite_manifest |= collection == 0
         require(isinstance(paths, list) and all(isinstance(p, str) for p in paths),
                 f'{where}: invalid original paths list')
         require(type(path_count) is int and path_count >= len(paths),
                 f'{where}: original path count is smaller than published paths')
+    require(not full_reuses_lite or has_lite_manifest,
+            f'details for record ID {record_id}: shared Full manifest has no Lite manifest')
 
 
 def gram_bits(names: list[str], shard: int, expected: dict):

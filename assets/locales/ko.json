@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite 매니페스트",
   "manifestFull": "JARchive Full 매니페스트",
   "originalLocations": "원본 출처 위치 ({count})",
+  "originalLocationsHeading": "원본 출처 위치",
   "showingLocations": "출처 위치 {total}개 중 {shown}개를 표시합니다. 전체 메타데이터는 원본 아카이브의 정보 파일에 보존되어 있습니다.",
   "helpToggle": "직접 다운로드가 안 되나요?",
   "copyCommand": "다운로드 명령 복사:",

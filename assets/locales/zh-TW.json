@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite Manifest",
   "manifestFull": "JARchive Full Manifest",
   "originalLocations": "原始來源位置（{count}）",
+  "originalLocationsHeading": "原始來源位置",
   "showingLocations": "顯示 {total} 個來源位置中的 {shown} 個。完整中繼資料仍保留於來源檔案庫的資訊檔中。",
   "helpToggle": "無法直接下載？",
   "copyCommand": "複製下載指令：",

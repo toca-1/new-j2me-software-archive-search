@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite 清单",
   "manifestFull": "JARchive Full 清单",
   "originalLocations": "原始来源路径（{count}）",
+  "originalLocationsHeading": "原始来源路径",
   "showingLocations": "显示 {total} 个来源路径中的 {shown} 个。完整元数据保存在来源档案的信息文件中。",
   "helpToggle": "直接下载无法使用？",
   "copyCommand": "复制下载命令：",

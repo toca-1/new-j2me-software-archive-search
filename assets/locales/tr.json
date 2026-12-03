@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite manifesti",
   "manifestFull": "JARchive Full manifesti",
   "originalLocations": "Özgün kaynak konumları ({count})",
+  "originalLocationsHeading": "Özgün kaynak konumları",
   "showingLocations": "{total} kaynak konumundan {shown} tanesi gösteriliyor. Tüm üst veriler, kaynak arşivin bilgi dosyalarında korunur.",
   "helpToggle": "Doğrudan indirme çalışmıyor mu?",
   "copyCommand": "İndirme komutunu kopyala:",

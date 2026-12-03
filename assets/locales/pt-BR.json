@@ -32,6 +32,7 @@
   "manifestLite": "Manifesto JARchiveLite",
   "manifestFull": "Manifesto JARchive Full",
   "originalLocations": "Caminhos de origem ({count})",
+  "originalLocationsHeading": "Caminhos de origem",
   "showingLocations": "Exibindo {shown} de {total} caminhos de origem. Os metadados completos estão nos arquivos de informações do arquivo original.",
   "helpToggle": "O download direto não funciona?",
   "copyCommand": "Copiar comando de download:",

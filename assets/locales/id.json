@@ -32,6 +32,7 @@
   "manifestLite": "Manifes JARchiveLite",
   "manifestFull": "Manifes JARchive Full",
   "originalLocations": "Lokasi sumber asli ({count})",
+  "originalLocationsHeading": "Lokasi sumber asli",
   "showingLocations": "Menampilkan {shown} dari {total} lokasi sumber. Metadata lengkap tersimpan dalam berkas info arsip sumber.",
   "helpToggle": "Unduhan langsung tidak berfungsi?",
   "copyCommand": "Salin perintah unduh:",

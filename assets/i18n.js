@@ -9,7 +9,7 @@ window.J2ME_I18N = (() => {
   let chosen = {};
   // Locale URLs are versioned, so normal browser caching is safe. Update this
   // revision and the matching HTML script URLs when translations change.
-  const LOCALE_REVISION = '20261203-filename-help-v2';
+  const LOCALE_REVISION = '20261203-shared-manifest-v1';
   // Resolve locale assets relative to this JS file, not the HTML document,
   // because the standalone help pages live inside html/.
   const localePath = document.currentScript?.src

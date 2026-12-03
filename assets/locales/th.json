@@ -32,6 +32,7 @@
   "manifestLite": "Manifest ของ JARchiveLite",
   "manifestFull": "Manifest ของ JARchive Full",
   "originalLocations": "ตำแหน่งต้นทางเดิม ({count})",
+  "originalLocationsHeading": "ตำแหน่งต้นทางเดิม",
   "showingLocations": "แสดงตำแหน่งต้นทาง {shown} จาก {total} รายการ ข้อมูลเมตาทั้งหมดเก็บไว้ในไฟล์ข้อมูลของคลังต้นทาง",
   "helpToggle": "ดาวน์โหลดโดยตรงไม่ได้ใช่ไหม?",
   "copyCommand": "คัดลอกคำสั่งดาวน์โหลด:",

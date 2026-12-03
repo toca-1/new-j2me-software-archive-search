@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite manifest",
   "manifestFull": "JARchive Full manifest",
   "originalLocations": "Original source locations ({count})",
+  "originalLocationsHeading": "Original source locations",
   "showingLocations": "Showing {shown} of {total} source locations. The full metadata is retained in the source archive's infofiles.",
   "helpToggle": "Direct download not working?",
   "copyCommand": "Copy download command:",

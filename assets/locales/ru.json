@@ -32,6 +32,7 @@
   "manifestLite": "Манифест JARchiveLite",
   "manifestFull": "Манифест JARchive Full",
   "originalLocations": "Исходные пути ({count})",
+  "originalLocationsHeading": "Исходные пути",
   "showingLocations": "Показано {shown} из {total} исходных путей. Полные метаданные сохранены в информационных файлах исходного архива.",
   "helpToggle": "Прямая загрузка не работает?",
   "copyCommand": "Скопировать команду скачивания:",

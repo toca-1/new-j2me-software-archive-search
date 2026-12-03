@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite-Manifest",
   "manifestFull": "JARchive-Full-Manifest",
   "originalLocations": "Ursprüngliche Quellpfade ({count})",
+  "originalLocationsHeading": "Ursprüngliche Quellpfade",
   "showingLocations": "{shown} von {total} Quellpfaden angezeigt. Die vollständigen Metadaten befinden sich in den Infofiles des Quellarchivs.",
   "helpToggle": "Direkter Download funktioniert nicht?",
   "copyCommand": "Downloadbefehl kopieren:",

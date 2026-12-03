@@ -10,6 +10,7 @@
 .metadata-body{margin-top:13px;background:#101a1c;border:1px solid #304043;border-radius:10px;padding:16px;overflow-wrap:anywhere}
 .metadata-body[hidden]{display:none}.detail-group+.detail-group{border-top:1px solid var(--edge);margin-top:20px;padding-top:18px}
 .detail-group h4{font-size:17px;margin:0 0 15px}.detail-group h5{font-size:15px;margin:22px 0 8px}
+.detail-group .source-locations-heading{margin:22px 0 10px}.source-locations-heading+h5{margin-top:0}
 .manifest-grid{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr);gap:11px 17px;margin:0;font-size:14px}
 .manifest-grid dt{color:var(--muted)}.manifest-grid dd{margin:0;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .original-paths{display:grid;gap:10px}.original-path{padding:9px 10px;background:#182326;border-radius:7px;display:flex;justify-content:space-between;gap:10px;align-items:center}

@@ -32,6 +32,7 @@
   "manifestLite": "Manifest JARchiveLite",
   "manifestFull": "Manifest JARchive Full",
   "originalLocations": "Locații sursă originale ({count})",
+  "originalLocationsHeading": "Locații sursă originale",
   "showingLocations": "Se afișează {shown} din {total} locații sursă. Metadatele complete sunt păstrate în fișierele informative ale arhivei sursă.",
   "helpToggle": "Descărcarea directă nu funcționează?",
   "copyCommand": "Copiază comanda de descărcare:",

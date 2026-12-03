@@ -32,6 +32,7 @@
   "manifestLite": "JARchiveLite मैनिफ़ेस्ट",
   "manifestFull": "JARchive Full मैनिफ़ेस्ट",
   "originalLocations": "मूल स्रोत स्थान ({count})",
+  "originalLocationsHeading": "मूल स्रोत स्थान",
   "showingLocations": "{total} स्रोत स्थानों में से {shown} दिखाए गए हैं। पूरा मेटाडेटा मूल संग्रह की सूचना फ़ाइलों में सुरक्षित है।",
   "helpToggle": "सीधा डाउनलोड काम नहीं कर रहा?",
   "copyCommand": "डाउनलोड कमांड कॉपी करें:",

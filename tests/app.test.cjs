@@ -2044,6 +2044,30 @@ test('resolution metadata distinguishes preferred, ambiguous, unknown and not an
   assert.ok(rows.every(r => r.children[0].children[0].textContent === 'resolutionLabel'));
 });
 
+test('shared manifests render once and keep each collection’s source locations', () => {
+  const {run, context} = loadApp();
+  const {nodes} = startupTestDom(context);
+  const target = nodes.get('results');
+  context.target = target;
+  const lite = [0, {'MIDlet-Name': 'Sonic', 'MIDlet-Version': '1'}, ['Lite/Sonic.jar'], 3];
+  const full = [1, {'MIDlet-Version': '1', 'MIDlet-Name': 'Sonic'}, ['Full/Sonic.jar'], 4];
+  for (const fullFields of [full[1], null]) {
+    context.detailRows = [lite, [full[0], fullFields, full[2], full[3]]];
+    run('showDetails(target, detailRows)');
+    assert.equal(target.children.length, 1);
+    const children = target.children[0].children;
+    assert.equal(children.filter(node => node.tagName === 'dl').length, 1);
+    assert.deepEqual(children.filter(node => /^h[45]$/.test(node.tagName)).map(node => node.textContent),
+      ['Original source locations', 'JARchiveLite (3)', 'JARchive Full (4)']);
+    assert.deepEqual(children.filter(node => node.className === 'original-paths').map(node =>
+      node.children[0].children[0].textContent), ['Lite/Sonic.jar', 'Full/Sonic.jar']);
+  }
+  context.detailRows = [lite, [full[0], {'MIDlet-Name': 'Another game'}, full[2], full[3]]];
+  run('showDetails(target, detailRows)');
+  assert.deepEqual(target.children.map(section => section.children[0].textContent),
+    ['JARchiveLite manifest', 'JARchive Full manifest']);
+});
+
 test('drawing areas and alternatives appear only in the expanded metadata panel', async () => {
   const {run, context} = loadApp();
   const find = downloadTestDom(context);
