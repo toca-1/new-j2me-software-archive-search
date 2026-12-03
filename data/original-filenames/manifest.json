@@ -1,1 +1,1 @@
-{"schema_version":1,"chunks":128,"unique_files":621715,"labels":921823,"core_sha256":"a0c44d24f04692d316c47933f32c76725cd2c69796dd626b13bb39be7cf19290","core_fnv1a":"aeb00276","revision":"6561c92fe65f6b9d3d7230109be916dae32b82656bdd47d3c8a80bd14ee15888"}
+{"schema_version":2,"chunks":128,"alias_chunk":1024,"unique_files":621715,"labels":1451399,"core_sha256":"a0c44d24f04692d316c47933f32c76725cd2c69796dd626b13bb39be7cf19290","core_fnv1a":"aeb00276","revision":"2b9a38d466c12ae93757d39a21c6a76c7d632bee986ff4c3a580c35da5cfd13c"}

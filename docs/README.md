@@ -22,7 +22,7 @@ Moreover, the following information and features are available once a search has
 - Inferred screen resolution where available, with alternative candidates and drawing-area evidence in the expanded manifest
 - Direct download links to individual JAR files on the Internet Archive and other mirror sites, together with alternative downloader instructions and copyable commands for Windows and Linux/macOS
 - Export the full current search result set (up to 10,000 unique files per export)
-- Expandable manifest details and historical original-source locations
+- Expandable manifest details and original filenames
 - Expandable "Other files" browser for distinct JAR contents in the same archive folder with filtering
 
 ## Obtain the verified file indexes
@@ -61,12 +61,17 @@ The builder matches the released hypotheses to the rebuilt catalogue by SHA-256 
 
 ### Rebuild the original filename index
 
-The published detail shards contain up to two historical locations for each collection entry. The checked-in filename index covers those locations. If you have the unabridged enriched details, pass them to the builder to include the rest. Point `--out` at a new directory, then put the generated directory at `data/original-filenames/` in the matching site.
+The original filename index serves the expandable **Original filenames** list and the `@filename` operator. Both use the same basenames, with original spelling and extensions in the list and case-insensitive matching in search. Alias shards are fetched when a list opens.
+
+The published detail shards retain up to two historical paths per collection entry. For broader coverage, pass the Full and Lite infofiles to the builder. Full entries are matched by SHA-256. Lite entries are matched by CRC32 within Lite, and ambiguous CRC32 keys are skipped. The builder also accepts unabridged enriched details via `--details`. The output contains basenames only.
 
 ```sh
 python3 tools/build_filename_index.py --data data --out ./original-filenames-new \
-  --details /path/to/jarchive-enriched-details.jsonl.gz
+  --full-info /path/to/index11_filtered_formatted.json \
+  --lite-info /path/to/indexL3_filtered_formatted.json
 ```
+
+Once the build succeeds, move the old `data/original-filenames/` aside and install the new directory in its place.
 
 ## Downloads, third-party content, and licensing
 

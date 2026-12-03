@@ -527,6 +527,42 @@ test('@filename uses the original-basename index for standalone searches and ref
   }
 });
 
+test('opening Original filenames fetches only the list shard and preserves the original names', async () => {
+  const {run, context} = loadApp();
+  useTranslations(context);
+  context.document.createElement = tagName => ({
+    tagName, children: [],
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items; },
+    setAttribute() {},
+    addEventListener(event, callback) { this[event] = callback; }
+  });
+  run(`manifest = {unique_files: 10, record_chunk: 4};
+       indexCacheRevision = DEPLOYMENT_REVISION + '-12345678';
+       const reads = [];
+       readJson = async path => {
+         reads.push(path);
+         return {schema_version: 2, chunks: 2, alias_chunk: 4, unique_files: 10,
+           core_fnv1a: '12345678', revision: 'a'.repeat(64)};
+       };
+       readGzipJson = async path => {
+         reads.push(path);
+         return [[], ['Diamond Rush™.JAR', 'diamond rush™.jar', 'Diamond Rush'], []];
+       };`);
+  const box = run('originalFilenamesDisclosure(5)');
+  assert.equal(box.children[0].textContent, 'Original filenames');
+  assert.equal(run('reads.length'), 0);
+  box.open = true;
+  await box.toggle();
+  assert.equal(box.children[0].textContent, 'Original filenames (3)');
+  assert.deepEqual(box.children[1].children[0].children.map(item => item.children[0].textContent),
+    ['Diamond Rush™.JAR', 'diamond rush™.jar', 'Diamond Rush']);
+  await box.toggle();
+  assert.deepEqual(Array.from(run('reads')), [
+    'original-filenames/manifest.json', 'original-filenames/aliases/0001.json.gz'
+  ]);
+});
+
 test('main search applies operators after name anchoring and blocks operator-only scans', async () => {
   const {run, context} = loadApp();
   const {nodes} = startupTestDom(context);
@@ -2044,7 +2080,7 @@ test('resolution metadata distinguishes preferred, ambiguous, unknown and not an
   assert.ok(rows.every(r => r.children[0].children[0].textContent === 'resolutionLabel'));
 });
 
-test('shared manifests render once and keep each collection’s source locations', () => {
+test('shared manifests render once with only manifest fields', () => {
   const {run, context} = loadApp();
   const {nodes} = startupTestDom(context);
   const target = nodes.get('results');
@@ -2055,12 +2091,11 @@ test('shared manifests render once and keep each collection’s source locations
     context.detailRows = [lite, [full[0], fullFields, full[2], full[3]]];
     run('showDetails(target, detailRows)');
     assert.equal(target.children.length, 1);
-    const children = target.children[0].children;
-    assert.equal(children.filter(node => node.tagName === 'dl').length, 1);
-    assert.deepEqual(children.filter(node => /^h[45]$/.test(node.tagName)).map(node => node.textContent),
-      ['Original source locations', 'JARchiveLite (3)', 'JARchive Full (4)']);
-    assert.deepEqual(children.filter(node => node.className === 'original-paths').map(node =>
-      node.children[0].children[0].textContent), ['Lite/Sonic.jar', 'Full/Sonic.jar']);
+    const [fields] = target.children[0].children;
+    assert.equal(target.children[0].children.length, 1);
+    assert.equal(fields.tagName, 'dl');
+    assert.deepEqual(fields.children.map(node => node.textContent),
+      ['MIDlet-Name', 'Sonic', 'MIDlet-Version', '1']);
   }
   context.detailRows = [lite, [full[0], {'MIDlet-Name': 'Another game'}, full[2], full[3]]];
   run('showDetails(target, detailRows)');
@@ -2068,23 +2103,32 @@ test('shared manifests render once and keep each collection’s source locations
     ['JARchiveLite manifest', 'JARchive Full manifest']);
 });
 
-test('drawing areas and alternatives appear only in the expanded metadata panel', async () => {
+test('drawing areas and the original filename disclosure belong to the same metadata panel', async () => {
   const {run, context} = loadApp();
   const find = downloadTestDom(context);
+  useTranslations(context);
   run(`addFolderBrowser = async () => {}; detailsById = async () => [[0, {'MIDlet-Name':'Sonic'}, [], 0]];`);
   const card = run(`renderResult(42, ${testRecord}, ['240x320',['240x320','128x160'],'240x307',['240x307'],'exact_candidate','image_only','fixed_area_evidence',[]])`);
   const body = find(card,'metadata-body');
+  const toggle = find(card,'metadata-toggle');
+  const filenames = find(body, 'original-filenames');
+  assert.ok(filenames);
   assert.equal(body.hidden,true);
   assert.equal(find(card,'detail-group resolution-details'),null);
-  find(card,'metadata-toggle').click();
+  assert.equal(toggle.textContent, 'Show manifest & original filenames');
+  assert.equal(toggle.getAttribute('aria-controls'), body.id);
+  toggle.click();
   await new Promise(resolve=>setImmediate(resolve));
   const details = find(body,'detail-group resolution-details');
   assert.ok(details);
   assert.equal(body.hidden,false);
-  assert.deepEqual(details.children[1].children.map(n=>n.textContent),['resolutionCandidates','128×160','resolutionDrawing','240×307']);
-  assert.equal(body.children.length,2);
-  find(card,'metadata-toggle').click(); find(card,'metadata-toggle').click();
-  assert.equal(body.children.length,2);
+  assert.deepEqual(details.children[1].children.map(n=>n.textContent),
+    [readLocale('en').resolutionCandidates, '128×160', readLocale('en').resolutionDrawing, '240×307']);
+  assert.equal(toggle.textContent, 'Hide manifest & original filenames');
+  toggle.click();
+  assert.equal(body.hidden, true);
+  toggle.click();
+  assert.equal(find(body, 'original-filenames'), filenames);
 });
 
 test('resolution operator syntax, normalization, inclusive size and dimension comparisons', () => {

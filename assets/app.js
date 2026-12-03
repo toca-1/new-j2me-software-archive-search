@@ -509,31 +509,32 @@ async function searchNames(query, current) {
     recentNameSearches.delete(recentNameSearches.keys().next().value);
   return matches;
 }
-// Historical source basenames have their own index and are only loaded for
-// explicit filename queries, including searches within existing results.
+// Historical basenames are loaded for @filename queries or an opened list.
 const FILENAME_DIR = 'original-filenames';
 const filenameCatalogCache = new Map(), filenameShardsCache = new Map();
-const filenameQueriesCache = new Map();
+const filenameQueriesCache = new Map(), filenameGramCache = new Map(), filenameAliasesCache = new Map();
 let filenameRevision = null;
 async function filenameCatalog() {
   const info = await readJson(`${FILENAME_DIR}/manifest.json`);
   const coreRevision = typeof crypto !== 'undefined' && crypto.subtle
     ? info.core_sha256 : info.core_fnv1a;
-  if (info.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(info.revision) ||
+  if (![1, 2].includes(info.schema_version) || !/^[a-f0-9]{64}$/.test(info.revision) ||
       !/^(?:[a-f0-9]{8}|[a-f0-9]{64})$/.test(coreRevision) ||
       indexCacheRevision !== `${DEPLOYMENT_REVISION}-${coreRevision}` ||
       !Number.isSafeInteger(info.chunks) || info.chunks < 1 || info.chunks > 999 ||
-      info.unique_files !== manifest.unique_files)
+      info.unique_files !== manifest.unique_files ||
+      (info.schema_version === 2 && (!Number.isSafeInteger(info.alias_chunk) || info.alias_chunk < 1)))
     throw new Error(t('schemaMismatch'));
   filenameRevision = info.revision;
-  const grams = await readGzipJson(`${FILENAME_DIR}/grams.json.gz`);
-  return {chunks: info.chunks, grams};
+  return info;
 }
 async function filenameQueryIds(filters, current) {
   let matches = null;
   for (const value of new Set(filters.filter(f => f.field === 'filename').map(f => f.value))) {
     status(t('loadingIndex'));
-    const {chunks, grams} = await memoized(filenameCatalogCache, 'catalog', filenameCatalog, 1);
+    const {chunks} = await memoized(filenameCatalogCache, 'catalog', filenameCatalog, 1);
+    const grams = await memoized(filenameGramCache, 'grams',
+      () => readGzipJson(`${FILENAME_DIR}/grams.json.gz`), 1);
     if (current !== generation) return null;
     const ids = await memoized(filenameQueriesCache, value, async () => {
       const candidates = candidateNameShards(value, grams, chunks);
@@ -558,6 +559,56 @@ async function filenameQueryIds(filters, current) {
     if (!matches.size) break;
   }
   return matches;
+}
+async function originalFilenamesById(id) {
+  const info = await memoized(filenameCatalogCache, 'catalog', filenameCatalog, 1);
+  if (info.schema_version === 1) {
+    const details = await detailsById(id);
+    const names = details.flatMap(([, , paths]) => paths.map(path => path.split(/[\\/]/).pop()));
+    return [...new Set(names.filter(Boolean))].sort();
+  }
+  const chunk = Math.floor(id / info.alias_chunk);
+  const shard = String(chunk).padStart(4, '0');
+  const rows = await memoized(filenameAliasesCache, chunk,
+    () => readGzipJson(`${FILENAME_DIR}/aliases/${shard}.json.gz`), 6);
+  const names = rows[id % info.alias_chunk];
+  if (!Array.isArray(names) || !names.every(name => typeof name === 'string'))
+    throw new Error(t('schemaMismatch'));
+  return names;
+}
+function originalFilenamesDisclosure(id) {
+  const box = elem('details', undefined, 'original-filenames');
+  const summary = elem('summary', t('originalFilenames'));
+  const content = elem('div');
+  content.setAttribute('aria-live', 'polite');
+  box.append(summary, content);
+  let loading = false, loaded = false;
+  box.addEventListener('toggle', async () => {
+    if (!box.open || loading || loaded) return;
+    loading = true;
+    content.replaceChildren(elem('p', t('loadingMetadata'), 'small'));
+    try {
+      const names = await originalFilenamesById(id);
+      summary.textContent = `${t('originalFilenames')} (${fmt(names.length)})`;
+      if (names.length) {
+        const list = elem('ul', undefined, 'original-filename-list');
+        for (const name of names) {
+          const item = elem('li', undefined, 'original-filename');
+          item.append(elem('code', name), copyButton(name));
+          list.append(item);
+        }
+        content.replaceChildren(list);
+      } else {
+        content.replaceChildren(elem('p', t('noOriginalFilenames'), 'small'));
+      }
+      loaded = true;
+    } catch (error) {
+      content.replaceChildren(elem('p', t('metadataError', {error: error.message}), 'small'));
+    } finally {
+      loading = false;
+    }
+  });
+  return box;
 }
 function copyButton(value, label = t('copy')) {
   const b = elem('button', label, 'copy'); b.type = 'button';
@@ -587,19 +638,6 @@ function appendManifestFields(section, raw) {
   }
   section.append(fields);
 }
-function appendOriginalPaths(section, paths, allPathCount) {
-  if (paths.length) {
-    const list = elem('div', undefined, 'original-paths');
-    for (const path of paths) {
-      const row = elem('div', undefined, 'original-path');
-      row.append(elem('code', path), copyButton(path));
-      list.append(row);
-    }
-    section.append(list);
-  }
-  if (allPathCount > paths.length)
-    section.append(elem('p', t('showingLocations', {shown: fmt(paths.length), total: fmt(allPathCount)}), 'small'));
-}
 function showDetails(target, detailRows, resolution) {
   target.replaceChildren();
   appendResolutionDetails(target, resolution);
@@ -612,25 +650,12 @@ function showDetails(target, detailRows, resolution) {
   const shared = lite && full && (full[1] === null ||
     (Object.keys(lite[1]).length === Object.keys(full[1]).length &&
      Object.entries(lite[1]).every(([key, value]) => Object.hasOwn(full[1], key) && full[1][key] === value)));
-  if (shared) {
+  const rows = shared ? detailRows.filter(([collection]) => collection !== 1) : detailRows;
+  for (const [collection, raw] of rows) {
     const section = elem('section', undefined, 'detail-group');
-    appendManifestFields(section, lite[1]);
-    section.append(elem('h4', t('originalLocationsHeading'), 'source-locations-heading'));
-    for (const [collection, , paths, count] of [lite, full]) {
-      const name = collection === 0 ? 'JARchiveLite' : 'JARchive Full';
-      section.append(elem('h5', `${name} (${fmt(count)})`));
-      appendOriginalPaths(section, paths, count);
-    }
-    target.append(section);
-  }
-  for (const [collection, raw, paths, count] of detailRows) {
-    if (shared && (collection === 0 || collection === 1)) continue;
-    const section = elem('section', undefined, 'detail-group');
-    if (detailRows.length > 1)
+    if (rows.length > 1)
       section.append(elem('h4', collection === 0 ? t('manifestLite') : collection === 1 ? t('manifestFull') : '96x65pixels mini manifest'));
     appendManifestFields(section, raw);
-    section.append(elem('h5', t('originalLocations', {count: fmt(count)})));
-    appendOriginalPaths(section, paths, count);
     target.append(section);
   }
 }
@@ -1164,19 +1189,27 @@ function renderResult(id, record, resolution) {
   const more = elem('button', t('showMetadata'), 'metadata-toggle');
   more.type = 'button'; more.setAttribute('aria-expanded', 'false');
   const body = elem('div', undefined, 'metadata-body'); body.hidden = true;
-  let loaded = false;
+  body.id = `metadata-panel-${id}`;
+  more.setAttribute('aria-controls', body.id);
+  const manifestContent = elem('div');
+  body.append(manifestContent, originalFilenamesDisclosure(id));
+  let loading = false, loaded = false;
   more.addEventListener('click', async () => {
     const open = more.getAttribute('aria-expanded') !== 'true';
     more.setAttribute('aria-expanded', open ? 'true' : 'false');
     more.textContent = open ? t('hideMetadata') : t('showMetadata');
     body.hidden = !open;
-    if (open && !loaded) {
-      body.replaceChildren(elem('p', t('loadingMetadata'), 'small'));
+    if (open && !loading && !loaded) {
+      loading = true;
+      manifestContent.replaceChildren(elem('p', t('loadingMetadata'), 'small'));
       try {
-        showDetails(body, await detailsById(id), resolution); loaded = true;
+        showDetails(manifestContent, await detailsById(id), resolution);
+        loaded = true;
       } catch (e) {
-        body.replaceChildren(elem('p', t('metadataError', {error: e.message}), 'small'));
-        appendResolutionDetails(body, resolution);
+        manifestContent.replaceChildren(elem('p', t('metadataError', {error: e.message}), 'small'));
+        appendResolutionDetails(manifestContent, resolution);
+      } finally {
+        loading = false;
       }
     }
   });
