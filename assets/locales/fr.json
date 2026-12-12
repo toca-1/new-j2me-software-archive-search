@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Collez une empreinte CRC32, SHA-1 ou SHA-256…",
   "searchButton": "Rechercher",
   "hintInitial": "Recherche textuelle sans distinction de casse.",
-  "hostNotice": "Les fichiers sont hébergés par des archives et des miroirs tiers.",
+  "hostNotice": "Les fichiers sont hébergés par des archives tierces.",
   "resultsSection": "Résultats de recherche",
   "resultsHeading": "Résultats",
   "moreResults": "Afficher davantage de résultats",

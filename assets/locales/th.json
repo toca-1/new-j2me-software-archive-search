@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "วางค่าแฮช CRC32, SHA-1 หรือ SHA-256…",
   "searchButton": "ค้นหา",
   "hintInitial": "ค้นหาข้อความโดยไม่แยกตัวพิมพ์ใหญ่และเล็ก",
-  "hostNotice": "ไฟล์จัดเก็บอยู่ในคลังข้อมูลและเว็บไซต์มิเรอร์ของบุคคลที่สาม",
+  "hostNotice": "ไฟล์ถูกโฮสต์โดยคลังข้อมูลของบุคคลที่สาม",
   "resultsSection": "ผลการค้นหา",
   "resultsHeading": "ผลลัพธ์",
   "moreResults": "แสดงผลลัพธ์เพิ่มเติม",

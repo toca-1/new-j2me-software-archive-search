@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Вставте хеш CRC32, SHA-1 або SHA-256…",
   "searchButton": "Знайти",
   "hintInitial": "Текстовий пошук без урахування регістру.",
-  "hostNotice": "Файли розміщено в сторонніх архівах та на дзеркалах.",
+  "hostNotice": "Файли розміщені у сторонніх архівах.",
   "resultsSection": "Результати пошуку",
   "resultsHeading": "Результати",
   "moreResults": "Показати більше результатів",

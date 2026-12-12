@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Plak een CRC32-, SHA-1- of SHA-256-hash…",
   "searchButton": "Zoeken",
   "hintInitial": "Tekst zoeken zonder onderscheid tussen hoofd- en kleine letters.",
-  "hostNotice": "Bestanden worden gehost door externe archieven en mirrors.",
+  "hostNotice": "Bestanden worden gehost door externe archieven.",
   "resultsSection": "Zoekresultaten",
   "resultsHeading": "Resultaten",
   "moreResults": "Meer resultaten tonen",

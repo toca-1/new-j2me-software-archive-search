@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Pega un hash CRC32, SHA-1 o SHA-256…",
   "searchButton": "Buscar",
   "hintInitial": "Búsqueda de texto sin distinguir mayúsculas.",
-  "hostNotice": "Los archivos están alojados en archivos y servidores espejo de terceros.",
+  "hostNotice": "Los archivos están alojados en archivos de terceros.",
   "resultsSection": "Resultados de búsqueda",
   "resultsHeading": "Resultados",
   "moreResults": "Mostrar más resultados",

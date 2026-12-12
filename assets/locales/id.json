@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Tempel hash CRC32, SHA-1, atau SHA-256…",
   "searchButton": "Cari",
   "hintInitial": "Pencarian teks tidak membedakan huruf besar/kecil.",
-  "hostNotice": "Berkas dihosting oleh arsip dan server cermin pihak ketiga.",
+  "hostNotice": "File dihosting oleh arsip pihak ketiga.",
   "resultsSection": "Hasil pencarian",
   "resultsHeading": "Hasil",
   "moreResults": "Tampilkan hasil lainnya",

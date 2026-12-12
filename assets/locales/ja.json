@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "CRC32、SHA-1、SHA-256 のハッシュを貼り付け…",
   "searchButton": "検索",
   "hintInitial": "大文字と小文字を区別しないテキスト検索です。",
-  "hostNotice": "ファイルは第三者のアーカイブやミラーサイトで公開されています。",
+  "hostNotice": "ファイルは第三者のアーカイブでホストされています。",
   "resultsSection": "検索結果",
   "resultsHeading": "結果",
   "moreResults": "さらに結果を表示",

@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "CRC32, SHA-1 या SHA-256 हैश पेस्ट करें…",
   "searchButton": "खोजें",
   "hintInitial": "अंग्रेज़ी के बड़े और छोटे अक्षरों में अंतर किए बिना खोजें।",
-  "hostNotice": "फ़ाइलें तृतीय-पक्ष अभिलेखागार और मिरर पर होस्ट की गई हैं।",
+  "hostNotice": "फ़ाइलें तृतीय-पक्ष अभिलेखागारों पर होस्ट की जाती हैं।",
   "resultsSection": "खोज परिणाम",
   "resultsHeading": "परिणाम",
   "moreResults": "और परिणाम दिखाएँ",

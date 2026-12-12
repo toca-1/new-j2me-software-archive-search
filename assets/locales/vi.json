@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Dán mã băm CRC32, SHA-1 hoặc SHA-256…",
   "searchButton": "Tìm kiếm",
   "hintInitial": "Tìm kiếm văn bản không phân biệt chữ hoa chữ thường.",
-  "hostNotice": "Các tệp được lưu trữ tại những kho lưu trữ và máy chủ phản chiếu của bên thứ ba.",
+  "hostNotice": "Các tệp được lưu trữ bởi các kho lưu trữ bên thứ ba.",
   "resultsSection": "Kết quả tìm kiếm",
   "resultsHeading": "Kết quả",
   "moreResults": "Hiển thị thêm kết quả",

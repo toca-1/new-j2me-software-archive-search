@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "粘贴 CRC32、SHA-1 或 SHA-256 哈希值…",
   "searchButton": "搜索",
   "hintInitial": "文本搜索不区分大小写。",
-  "hostNotice": "文件由第三方档案馆和镜像站点托管。",
+  "hostNotice": "文件由第三方档案库托管。",
   "resultsSection": "搜索结果",
   "resultsHeading": "搜索结果",
   "moreResults": "显示更多结果",

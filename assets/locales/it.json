@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Incolla un hash CRC32, SHA-1 o SHA-256…",
   "searchButton": "Cerca",
   "hintInitial": "Ricerca testuale senza distinzione tra maiuscole e minuscole.",
-  "hostNotice": "I file sono ospitati da archivi e mirror di terze parti.",
+  "hostNotice": "I file sono ospitati da archivi di terze parti.",
   "resultsSection": "Risultati della ricerca",
   "resultsHeading": "Risultati",
   "moreResults": "Mostra altri risultati",

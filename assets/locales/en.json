@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Paste a CRC32, SHA-1 or SHA-256 hash…",
   "searchButton": "Search",
   "hintInitial": "Case-insensitive text search.",
-  "hostNotice": "Files are hosted by third-party archives and mirrors.",
+  "hostNotice": "Files are hosted by third-party archives.",
   "resultsSection": "Search results",
   "resultsHeading": "Results",
   "moreResults": "Show more results",

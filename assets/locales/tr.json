@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "CRC32, SHA-1 veya SHA-256 hash değerini yapıştırın…",
   "searchButton": "Ara",
   "hintInitial": "Büyük/küçük harfe duyarsız metin araması.",
-  "hostNotice": "Dosyalar üçüncü taraf arşivlerde ve yansı sunucularında barındırılır.",
+  "hostNotice": "Dosyalar üçüncü taraf arşivlerde barındırılmaktadır.",
   "resultsSection": "Arama sonuçları",
   "resultsHeading": "Sonuçlar",
   "moreResults": "Daha fazla sonuç göster",

@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Vložte hash CRC32, SHA-1 nebo SHA-256…",
   "searchButton": "Hledat",
   "hintInitial": "Textové vyhledávání nerozlišuje velikost písmen.",
-  "hostNotice": "Soubory jsou hostovány v archivech a zrcadlech provozovaných třetími stranami.",
+  "hostNotice": "Soubory jsou hostovány v archivech třetích stran.",
   "resultsSection": "Výsledky vyhledávání",
   "resultsHeading": "Výsledky",
   "moreResults": "Zobrazit další výsledky",

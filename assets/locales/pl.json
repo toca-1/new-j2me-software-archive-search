@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Wklej hash CRC32, SHA-1 lub SHA-256…",
   "searchButton": "Szukaj",
   "hintInitial": "Wyszukiwanie tekstowe bez rozróżniania wielkości liter.",
-  "hostNotice": "Pliki są udostępniane przez zewnętrzne archiwa i serwery lustrzane.",
+  "hostNotice": "Pliki są hostowane przez zewnętrzne archiwa.",
   "resultsSection": "Wyniki wyszukiwania",
   "resultsHeading": "Wyniki",
   "moreResults": "Pokaż więcej wyników",

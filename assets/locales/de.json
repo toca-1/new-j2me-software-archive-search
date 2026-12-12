@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "CRC32-, SHA-1- oder SHA-256-Hash einfügen…",
   "searchButton": "Suchen",
   "hintInitial": "Groß-/Kleinschreibung wird ignoriert.",
-  "hostNotice": "Die Dateien werden von externen Archiven und Mirror-Servern gehostet.",
+  "hostNotice": "Die Dateien werden von externen Archiven gehostet.",
   "resultsSection": "Suchergebnisse",
   "resultsHeading": "Ergebnisse",
   "moreResults": "Weitere Ergebnisse anzeigen",

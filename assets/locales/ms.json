@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Tampal hash CRC32, SHA-1 atau SHA-256…",
   "searchButton": "Cari",
   "hintInitial": "Carian teks tanpa membezakan huruf besar dan kecil.",
-  "hostNotice": "Fail dihoskan oleh arkib dan pelayan cermin pihak ketiga.",
+  "hostNotice": "Fail dihoskan oleh arkib pihak ketiga.",
   "resultsSection": "Hasil carian",
   "resultsHeading": "Hasil",
   "moreResults": "Tunjukkan lebih banyak hasil",

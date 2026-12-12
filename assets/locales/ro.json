@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "Lipește un hash CRC32, SHA-1 sau SHA-256…",
   "searchButton": "Caută",
   "hintInitial": "Căutare text fără diferențiere între litere mari și mici.",
-  "hostNotice": "Fișierele sunt găzduite de arhive și servere oglindă terțe.",
+  "hostNotice": "Fișierele sunt găzduite de arhive terțe.",
   "resultsSection": "Rezultatele căutării",
   "resultsHeading": "Rezultate",
   "moreResults": "Afișează mai multe rezultate",

@@ -16,7 +16,7 @@
   "queryPlaceholderHashAuto": "CRC32, SHA-1 또는 SHA-256 해시 붙여넣기…",
   "searchButton": "검색",
   "hintInitial": "대소문자를 구분하지 않는 텍스트 검색입니다.",
-  "hostNotice": "파일은 제삼자 아카이브 및 미러 서버에 호스팅됩니다.",
+  "hostNotice": "파일은 제3자 아카이브에서 호스팅됩니다.",
   "resultsSection": "검색 결과",
   "resultsHeading": "결과",
   "moreResults": "결과 더 보기",
