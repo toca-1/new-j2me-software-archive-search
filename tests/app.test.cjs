@@ -1215,9 +1215,9 @@ test('opening downloads during mirror loading closes the expanded folder browser
 
 test('localized download headings and page navigation use the locale files', () => {
   for (const [lang, expected] of Object.entries({
-    en: ['Download links', 'Internet archive', 'Other mirrors'],
-    de: ['Downloadlinks', 'Internet Archive', 'andere Mirrors'],
-    'zh-TW': ['下載連結', 'Internet Archive', '其他鏡像站']
+    en: ['Download links', 'Internet archive'],
+    de: ['Downloadlinks', 'Internet Archive'],
+    'zh-TW': ['下載連結', 'Internet Archive']
   })) {
     const {run, context} = loadApp();
     const find = downloadTestDom(context);
@@ -1231,7 +1231,7 @@ test('localized download headings and page navigation use the locale files', () 
       x?.className === 'download-mirror-group').map(x =>
         x.className === 'download-mirror-group' ? x.children[0].textContent : x.textContent);
     assert.equal(toggle.textContent, expected[0], `Disclosure label (${lang})`);
-    assert.deepEqual(headings, expected.slice(1, 3), `Source headings (${lang})`);
+    assert.deepEqual(headings, expected.slice(1), `Source headings (${lang})`);
 
     const bottom = context.document.createElement('nav');
     context.document.getElementById = id => id === 'pagination-bottom' ? bottom : null;
