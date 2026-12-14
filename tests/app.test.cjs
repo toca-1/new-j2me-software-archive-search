@@ -1151,7 +1151,14 @@ test('download priority is Mini, Lite, Full, upstream with continuous numbering'
     'https://archive.org/download/96x65pixels_j2me/JARchive_v11.7z/Full%2FGame.jar',
     'https://example.org/a', 'https://example.org/b']);
   assert.equal(run('JSON.stringify(recordForPriority[3])'), originalSources);
-  assert.equal(find(card, 'download-mirror-group'), null);
+  const mirrors = find(card, 'download-mirror-group').children[1].children;
+  assert.deepEqual(mirrors.map(row => row.children[1].textContent),
+    ['nnproject (Lite)', 'nnproject (Lite)', 'nnproject (Full)']);
+  assert.deepEqual(mirrors.map(row => row.children[0].textContent), ['1','2','3']);
+  assert.deepEqual(mirrors.map(row => row.children[0].href), [
+    'https://f.nnproject.cc/jarchive/JARchiveLite_v11/Lite/First.jar',
+    'https://f.nnproject.cc/jarchive/JARchiveLite_v11/Lite/Second.jar',
+    'https://f.nnproject.cc/jarchive/JARchive_v11/Full/Game.jar']);
   toggle.click();
   toggle.click();
   assert.equal(list.childElementCount, 6);
@@ -1303,7 +1310,7 @@ test('localized download headings and page navigation use the locale files', () 
       x?.className === 'download-mirror-group').map(x =>
         x.className === 'download-mirror-group' ? x.children[0].textContent : x.textContent);
     assert.equal(toggle.textContent, expected[0], `Disclosure label (${lang})`);
-    assert.deepEqual(headings, expected.slice(1), `Source headings (${lang})`);
+    assert.deepEqual(headings, [...expected.slice(1), dictionary.downloadHeadingOtherMirrors], `Source headings (${lang})`);
 
     const bottom = context.document.createElement('nav');
     context.document.getElementById = id => id === 'pagination-bottom' ? bottom : null;
