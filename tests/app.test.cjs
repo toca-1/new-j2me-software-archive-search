@@ -1117,6 +1117,78 @@ test('download disclosure reveals all links at once after the optional lookup', 
   assert.equal(archiveLinks.childElementCount, 3, 'No duplicate download links');
 });
 
+test('download priority is Mini, Lite, Full, upstream with continuous numbering', async () => {
+  const {run, context} = loadApp();
+  const find = downloadTestDom(context);
+  useTranslations(context);
+  run(`addFolderBrowser = async () => {};
+       miniMatchFor = async () => ({label:'96x65pixels mini (#.7z)', path:'Mini/Game.jar', url:'https://example.org/mini'});
+       upstreamMatchesFor = async () => [
+         {label:'Upstream A', path:'A/Game.jar', url:'https://example.org/a'},
+         {label:'Upstream B', path:'B/Game.jar', url:'https://example.org/b'}];
+       const recordForPriority = ['a'.repeat(64), 'b'.repeat(40), 3072,
+         [[1,'Full.jar','Full/Game.jar','1234ABCD'],
+          [0,'Lite1.jar','Lite/First.jar','1234ABCD'],
+          [2,'Mini.jar','#.7z/Mini/Game.jar','1234ABCD'],
+          [0,'Lite2.jar','Lite/Second.jar','1234ABCD']],
+         ['Game','','','','']];`);
+  const originalSources = run('JSON.stringify(recordForPriority[3])');
+  const card = run('renderResult(45, recordForPriority)');
+  const toggle = find(card, 'download-toggle');
+  const list = find(card, 'download-list');
+  toggle.click();
+  await new Promise(resolve => setImmediate(resolve));
+  const labels = ['96x65pixels mini (#.7z)', 'JARchive Lite', 'JARchive Lite',
+    'JARchive Full', 'Upstream A', 'Upstream B'];
+  assert.deepEqual(list.children.map(row => row.children[1].textContent), labels);
+  assert.deepEqual(list.children.map(row => row.children[0].textContent), ['1','2','3','4','5','6']);
+  assert.deepEqual(list.children.map(row => row.children[0].getAttribute('aria-label')),
+    labels.map((label, i) => `Download link ${i+1}: ${label}`));
+  assert.deepEqual(list.children.map(row => row.children[0].href), [
+    'https://example.org/mini',
+    'https://archive.org/download/96x65pixels_j2me/old_backup/JARchiveLite_v3.7z/Lite%2FFirst.jar',
+    'https://archive.org/download/96x65pixels_j2me/old_backup/JARchiveLite_v3.7z/Lite%2FSecond.jar',
+    'https://archive.org/download/96x65pixels_j2me/JARchive_v11.7z/Full%2FGame.jar',
+    'https://example.org/a', 'https://example.org/b']);
+  assert.equal(run('JSON.stringify(recordForPriority[3])'), originalSources);
+  assert.equal(find(card, 'download-mirror-group'), null);
+  toggle.click();
+  toggle.click();
+  assert.equal(list.childElementCount, 6);
+});
+
+test('download priority skips unavailable sources and retains successful lookups', async () => {
+  const {run, context} = loadApp();
+  const find = downloadTestDom(context);
+  run(`addFolderBrowser = async () => {};
+       const baseRecord = ['a'.repeat(64), 'b'.repeat(40), 3072, [], ['Game','','','','']];
+       const testSources = [[1,'Full.jar','Full/Game.jar','1234ABCD'],
+         [0,'Lite.jar','Lite/Game.jar','1234ABCD'],
+         [2,'Mini.jar','#.7z/Mini/Game.jar','1234ABCD']];
+       let upstreamCalls = 0;
+       upstreamMatchesFor = async () => {upstreamCalls++;
+         return [{label:'Upstream',path:'Game.jar',url:'https://example.org/upstream'}];};`);
+  async function check(id, indexes, miniLookup, expected) {
+    run('miniMatchFor = ' + miniLookup);
+    const card = run(`renderResult(${id}, [...baseRecord.slice(0,3), ${JSON.stringify(indexes)}.map(i => testSources[i]), baseRecord[4]])`);
+    find(card, 'download-toggle').click();
+    await new Promise(resolve => setImmediate(resolve));
+    const rows = find(card, 'download-list').children.filter(row => row.className === 'download-row');
+    assert.deepEqual(rows.map(row => row.children[1].textContent), expected);
+    assert.deepEqual(rows.map(row => row.children[0].textContent), expected.map((_, i) => String(i+1)));
+    assert.equal(find(card, 'download-panel').hidden, false);
+    return card;
+  }
+  await check(46, [0,1], 'async () => null', ['JARchive Lite','JARchive Full','Upstream']);
+  const card = await check(47, [0,2], 'async () => {throw new Error("offline")}', ['JARchive Full','Upstream']);
+  assert.match(find(find(card, 'download-list'), 'small').textContent, /temporarily unavailable/);
+  await check(48, [2], 'async () => ({label:"Mini",path:"Game.jar",url:"https://example.org/mini"})', ['Mini']);
+  assert.equal(run('upstreamCalls'), 2, 'Mini-only entries do not query upstream');
+  run('upstreamMatchesFor = async () => {throw new Error("offline")};');
+  await check(49, [0,1,2], 'async () => ({label:"Mini",path:"Game.jar",url:"https://example.org/mini"})',
+    ['Mini','JARchive Lite','JARchive Full']);
+});
+
 test('Mini-only results also show the verified CLI download fallback', () => {
   const {run, context} = loadApp();
   const find = downloadTestDom(context);

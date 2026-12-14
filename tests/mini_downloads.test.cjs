@@ -48,9 +48,9 @@ test('old JARchive and mini direct links remain independent', async () => {
   run(`miniMatchFor = async () => ({label:'96x65pixels mini', path:'A/Game.jar', url:'https://archive.org/mini'});
        upstreamMatchesFor = async () => [{label:'Original mirror', path:'B/Game.jar', url:'https://archive.org/original'}];`);
   // Use a minimal list object. UI row creation is not needed for this fetch contract.
-  context.links = {isConnected:true,childElementCount:0,children:[],append(...items){this.children.push(...items)}};
+  context.links = {isConnected:true,children:[],replaceChildren(...items){this.children = items}};
   run(`downloadSourceRow = (number, label, path, url) => ({number,label,path,url});`);
-  await run("appendOptionalDownloads('a'.repeat(40), 'b'.repeat(64), true, false, links)");
+  await run("appendOptionalDownloads('a'.repeat(40), 'b'.repeat(64), true, false, [], links)");
   assert.deepEqual(context.links.children.map(x => x.url),
     ['https://archive.org/mini','https://archive.org/original']);
 });

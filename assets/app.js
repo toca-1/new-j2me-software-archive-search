@@ -823,7 +823,7 @@ async function miniMatchFor(sha1) {
   return {label: '96x65pixels mini (' + match[0] + ')', path: match[1],
     url: MINI_IA + match[2]};
 }
-async function appendOptionalDownloads(sha1, sha256, hasOriginalSource, hasMiniSource, list) {
+async function appendOptionalDownloads(sha1, sha256, hasOriginalSource, hasMiniSource, primaryLinks, list) {
   // Fetch both independent optional sources concurrently. A failed lookup
   // must never remove existing Lite/Full/nnproject links.
   const [mini, upstream] = await Promise.all([
@@ -837,10 +837,10 @@ async function appendOptionalDownloads(sha1, sha256, hasOriginalSource, hasMiniS
     }) : Promise.resolve([])
   ]);
   if (!list.isConnected) return; // The search results could have changed.
-  const links = [...(mini ? [mini] : []), ...upstream];
-  const firstNumber = list.childElementCount + 1;
-  list.append(...links.map((match, index) =>
-    downloadSourceRow(firstNumber + index, match.label, match.path, match.url)));
+  // Prefer the verified Mini link, then Lite, Full and upstream links.
+  const links = [...(mini ? [mini] : []), ...primaryLinks, ...upstream];
+  list.replaceChildren(...links.map((match, index) =>
+    downloadSourceRow(index + 1, match.label, match.path, match.url)));
   if (!mini && hasMiniSource)
     list.append(elem('p', '96x65pixels mini: direct link temporarily unavailable.', 'small'));
 }
@@ -1114,11 +1114,16 @@ function renderResult(id, record, resolution) {
   const iaList = elem('div', undefined, 'download-list');
   const mirrorList = elem('div', undefined, 'download-list');
 
-  for (const [coll, , path] of sources) {
-    if (coll === 2) continue; // Mini links are added from the verified SHA-1 mapping.
-    iaList.append(downloadSourceRow(iaList.childElementCount + 1,
-      coll === 0 ? 'JARchive Lite' : 'JARchive Full',
-      path, urlFor(coll, path)));
+  // Sort a copy for display only: collection IDs 0 = Lite, 1 = Full.
+  // Mini links are added from the verified SHA-1 mapping on expansion.
+  const primaryLinks = [];
+  const primarySources = sources.filter(source => source[0] !== 2)
+    .sort((a, b) => a[0] - b[0]);
+  for (const [coll, , path] of primarySources) {
+    const link = {label: coll === 0 ? 'JARchive Lite' : 'JARchive Full',
+      path, url: urlFor(coll, path)};
+    primaryLinks.push(link);
+    iaList.append(downloadSourceRow(primaryLinks.length, link.label, link.path, link.url));
 
     if (coll === 0) {
       if (NNPROJECT_ENABLED) mirrorList.append(downloadSourceRow(mirrorList.childElementCount + 1,
@@ -1161,7 +1166,7 @@ function renderResult(id, record, resolution) {
       upstreamLookupStarted = true;
       appendOptionalDownloads(sha1, sha256,
         sources.some(source => source[0] === 0 || source[0] === 1),
-        sources.some(source => source[0] === 2), iaList).then(() => {
+        sources.some(source => source[0] === 2), primaryLinks, iaList).then(() => {
         // Even if the optional lookup fails, the primary links must be shown.
         upstreamReady = true;
         downloadToggle.removeAttribute('aria-busy');
