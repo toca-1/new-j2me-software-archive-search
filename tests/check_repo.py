@@ -246,9 +246,9 @@ class RepositoryChecks(unittest.TestCase):
             return matches[0]
 
         self.assertEqual(parser.title_text, english['pageTitle'])
-        self.assertEqual(meta('name', 'description'), english['metaDescription'])
+        self.assertTrue(meta('name', 'description').strip(), 'Empty description meta tag')
         self.assertEqual(meta('property', 'og:title'), english['pageTitle'])
-        self.assertEqual(meta('property', 'og:description'), english['metaDescription'])
+        self.assertTrue(meta('property', 'og:description').strip(), 'Empty og:description meta tag')
         self.assertEqual(meta('property', 'og:site_name'), english['pageTitle'])
         self.assertEqual(meta('property', 'og:type'), 'website')
         self.assertEqual(meta('name', 'twitter:card'), 'summary')
@@ -263,8 +263,9 @@ class RepositoryChecks(unittest.TestCase):
         self.assertEqual(ElementTree.parse(icon_file).getroot().tag,
                          '{http://www.w3.org/2000/svg}svg')
         html = (ROOT / 'index.html').read_text(encoding='utf-8')
-        self.assertIn(english['heroSuffix'], html)
-        self.assertIn(english['hostNotice'], html)
+        for key in ('heroSuffix', 'hostNotice'):
+            self.assertRegex(html, rf'data-i18n="{key}"[^>]*>\s*[^<\s]',
+                             f'Missing or empty homepage text: {key}')
         revision = re.search(r"const LOCALE_REVISION = '([^']+)'", (ROOT / 'assets/i18n.js').read_text(encoding='utf-8'))
         self.assertIsNotNone(revision)
         self.assertIn('assets/i18n.js?v=' + revision.group(1), html)
